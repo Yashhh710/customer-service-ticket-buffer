@@ -774,7 +774,7 @@ function placeSeq(agentIdx, els, label, stepMs, onEach, done) {
 }
 function runStage(i) {
   const caps = ["Empty canvas & main layout", "Header & project title", "Four statistic cards", "Buffer & ticket controls", "Shifting array queue", "Circular array queue", "Linked queue", "Test cases table", "Performance charts", "Final alignment & completion"];
-  $("stageCap").textContent = `Simulated demo · Stage ${i + 1}/10 · ${caps[i]}`;
+  $("stageCap").textContent = `Agents are working · Stage ${i + 1}/10 · ${caps[i]}`;
   const bc = sela(".bottom > .card"), qs = sela(".q");
   if (i === 0) makeWires();
   else if (i === 1) buildBox(1, sel("header"), "Header");
@@ -856,7 +856,7 @@ function startIntro() {
   document.body.classList.remove("ending"); $("agents").innerHTML = "";
   intro = { timers: [], agents: [], revealed: [], wires: new Map(), raf: 0, last: performance.now(), stopDev: startDevTag() };
   allParts().forEach(e => e.classList.add("pre")); document.documentElement.classList.remove("intro"); document.body.classList.add("building");
-  $("crew").innerHTML = '<div class="dots">' + AGENTS.map(d => `<div class="dot" style="--c:${d.c};--fg:${d.fg}" title="${d.n}"><span>${d.g}</span></div>`).join("") + '</div><div id="stageCap">Simulated demo · starting…</div>';
+  $("crew").innerHTML = '<div class="dots">' + AGENTS.map(d => `<div class="dot" style="--c:${d.c};--fg:${d.fg}" title="${d.n}"><span>${d.g}</span></div>`).join("") + '</div><div id="stageCap">Agents are working · starting…</div>';
   const dots = sela("#crew .dot");
   AGENTS.forEach((d, i) => {
     const el = document.createElement("div"); el.className = "ag"; el.style.setProperty("--c", d.c); el.style.setProperty("--fg", d.fg);
