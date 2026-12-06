@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customer Service Ticket Buffer</title>
+<link
+  rel="icon"
+  type="image/png"
+  href="https://img.icons8.com/?size=100&id=81778&format=png&color=000000"
+/>
+<script>
+  (function () { var t = null; try { t = localStorage.getItem("theme"); } catch (e) {}
+    document.documentElement.dataset.theme = t || "light";
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("intro"); })();
+</script>
+<style>
+  :root { --bg:#F3F6F8; --card:#fff; --teal:#087F83; --dteal:#086B70; --amber:#F5B52E; --ink:#17232A; --muted:#687780;
+          --line:#DCE3E7; --good:#198754; --bad:#D64545; --amberL:#FDEDC4; --grey:#B7C1C7; --empty:#EEF2F4; --tealL:#E3F2F2;
+          --inkBg:#17232A; --occBorder:#EBCB7F; --chipInk:#6B4B00; --badgeBg:#D8EDEE; --okBg:#DDF1E6; --badBg:#FBE3E3; --recBg:#EAF6F6;
+          --recLine:#A9D5D7; --recText:#41575F; --rowLine:#E8EEF1; --warn:#9A6A00; --onTeal:#fff; }
+  :root[data-theme="dark"] { --bg:#000000; --card:#111111; --teal:#12979C; --dteal:#3CC6CB; --ink:#F2F2F2; --muted:#9A9A9A; --line:#2A2A2A;
+          --empty:#1C1C1C; --amberL:#3A2E10; --grey:#555555; --tealL:#1C1C1C; --inkBg:#262626; --occBorder:#6E5A20; --chipInk:#FFE2A0;
+          --badgeBg:#1C1C1C; --okBg:#12261B; --badBg:#2A1616; --recBg:#0D0D0D; --recLine:#2E2E2E; --recText:#B5B5B5; --rowLine:#222222;
+          --warn:#F5B52E; --onTeal:#06262A; --good:#3DBE82; --bad:#EF6B6B; color-scheme:dark; }
+  * { box-sizing:border-box; }
+  html { font-size:clamp(10px, min(1.62vh, 0.95vw), 17px); height:100%; }
+  body { margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--ink); font:1rem/1.3 "Inter","Segoe UI",system-ui,sans-serif;
+         padding:.75rem 1.2rem; display:grid; grid-template-rows:3.5rem 5rem 3.3rem minmax(0,1fr) minmax(0,1.1fr); gap:.65rem; min-width:1100px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:.9rem; box-shadow:0 1px 3px rgba(23,35,42,.07); min-height:0; min-width:0; overflow:hidden; }
+  svg.ic { width:1.5rem; height:1.5rem; stroke:var(--teal); fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+
+  header { display:flex; align-items:center; gap:.8rem; }
+  .logo { width:3rem; height:3rem; border-radius:.8rem; background:var(--teal); display:grid; place-items:center; box-shadow:0 3px 8px rgba(8,127,131,.3); }
+  .logo svg { stroke:#fff; }
+  h1 { font-size:1.75rem; margin:0; line-height:1.1; letter-spacing:-.015em; }
+  header p { margin:0; color:var(--muted); font-size:.95rem; }
+  .right { margin-left:auto; display:flex; gap:.6rem; align-items:center; }
+  .live { display:flex; align-items:center; gap:.4rem; font-size:.85rem; color:var(--muted); }
+  .live i { width:.55rem; height:.55rem; border-radius:50%; background:var(--grey); } .live.on i { background:var(--good); box-shadow:0 0 0 .25rem rgba(25,135,84,.18); }
+  .badge { background:var(--badgeBg); color:var(--dteal); font-weight:700; padding:.5rem 1rem; border-radius:999px; display:flex; gap:.45rem; align-items:center; }
+  .badge svg { width:1.15rem; height:1.15rem; }
+
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:.65rem; }
+  .stat { display:flex; align-items:center; gap:.85rem; padding:0 1.1rem; position:relative; }
+  .stat::before { content:""; position:absolute; left:0; top:.9rem; bottom:.9rem; width:.2rem; border-radius:0 .2rem .2rem 0; background:var(--c); }
+  .ib { width:2.9rem; height:2.9rem; border-radius:.8rem; background:var(--tealL); display:grid; place-items:center; flex:none; }
+  .stat small { color:var(--muted); font-size:.9rem; display:block; }
+  .stat b { font-size:2.1rem; line-height:1; letter-spacing:-.02em; display:inline-block; }
+  .stat b.bump { animation:bump .35s ease; }
+  .stat .sub { font-size:.8rem; color:var(--muted); margin-left:.6rem; }
+  .meter { height:.35rem; background:var(--empty); border-radius:99px; margin-top:.35rem; width:7rem; overflow:hidden; } .meter i { display:block; height:100%; background:var(--teal); transition:width .35s; }
+
+  .controls { display:flex; align-items:center; gap:.6rem; padding:0 1rem; }
+  .controls label { font-weight:700; }
+  input { height:2.2rem; border:1px solid var(--line); border-radius:.55rem; padding:0 .75rem; font:inherit; color:var(--ink); background:var(--card); }
+  #cap { width:4.6rem; } #ticket { width:17rem; }
+  button { height:2.2rem; border-radius:.55rem; padding:0 1rem; font:inherit; font-weight:700; cursor:pointer; background:var(--teal); color:#fff; border:1px solid var(--teal); transition:transform .1s, background .15s; }
+  button:hover { background:var(--dteal); } button:active { transform:scale(.97); }
+  button.reset { background:var(--card); color:var(--bad); border-color:#EBB4B4; } button.reset:hover { background:var(--badBg); }
+  button.serve { background:var(--inkBg); border-color:var(--inkBg); } button.serve:hover { background:var(--dteal); border-color:var(--dteal); color:var(--onTeal); }
+  button:focus-visible, input:focus-visible { outline:2px solid var(--amber); outline-offset:1px; }
+  .legend { margin-left:auto; display:flex; gap:1rem; color:var(--muted); font-size:.9rem; }
+  .legend i { display:inline-block; width:.95rem; height:.95rem; border-radius:.25rem; margin-right:.35rem; vertical-align:-.15rem; border:1px solid #0002; }
+
+  .viz { display:grid; grid-template-columns:repeat(3,1fr); gap:.65rem; min-height:0; }
+  .q { padding:.6rem .9rem .7rem; display:flex; flex-direction:column; border-top:.22rem solid var(--c); }
+  .q.shake { animation:shake .4s; border-top-color:var(--bad); }
+  .top { display:flex; justify-content:space-between; align-items:center; }
+  .q h2 { font-size:1.12rem; margin:0; }
+  .tags span { font-size:.75rem; font-weight:700; padding:.15rem .55rem; border-radius:99px; background:var(--amber); margin-left:.25rem; }
+  .tags span.g { background:var(--grey); }
+  .stage { flex:1; display:flex; flex-direction:column; justify-content:center; min-height:0; }
+  .row { display:flex; gap:.3rem; justify-content:center; align-items:flex-end; flex-wrap:wrap; }
+  .cell { display:flex; flex-direction:column; align-items:center; flex:1; min-width:0; max-width:3.8rem; }
+  .mk { height:1.1rem; font-size:.68rem; font-weight:800; line-height:1.1rem; white-space:nowrap; }
+  .mk.F { color:var(--dteal); } .mk.R { color:var(--bad); }
+  .slot { width:100%; height:clamp(2.4rem, 8vh, 3.6rem); border-radius:.5rem; border:1px solid var(--line); background:var(--empty); display:grid; place-items:center;
+          font-size:.78rem; font-weight:700; overflow:hidden; padding:0 .15rem; white-space:nowrap; text-overflow:ellipsis; }
+  .slot.occ { background:var(--amberL); border-color:var(--occBorder); }
+  .slot.front { color:#17232A; background:var(--amber); border-color:#C9921A; box-shadow:0 3px 8px rgba(245,181,46,.45); }
+  .slot.rear { background:var(--grey); border-color:#8F9CA4; }
+  .slot.pop { animation:pop .4s cubic-bezier(.3,1.6,.5,1); }
+  .slot.slide { animation:slide .35s ease-out; }
+  .idx { font-size:.7rem; color:var(--muted); height:1rem; }
+  .info { display:flex; justify-content:center; margin:.2rem 0 .1rem; }
+  .chip { background:var(--amberL); color:var(--chipInk); padding:.2rem .7rem; border-radius:99px; font-weight:700; font-size:.82rem; }
+  .chip.m { background:var(--inkBg); color:#fff; } .chip.m b { color:var(--amber); }
+  .chips { display:flex; justify-content:center; gap:.5rem; margin-top:.3rem; }
+  .note { color:var(--muted); font-size:.82rem; text-align:center; margin-top:.35rem; }
+  .note.on { color:var(--warn); font-weight:700; }
+  .ring { width:100%; flex:1; min-height:0; }
+  .nwrap { display:flex; flex-direction:column; align-items:center; }
+  .node { color:#17232A; display:flex; height:clamp(2.3rem, 7.5vh, 3.2rem); width:4.3rem; border:1px solid #C9921A; border-radius:.5rem; background:var(--amber); overflow:hidden; font-size:.78rem; font-weight:700; box-shadow:0 3px 8px rgba(245,181,46,.35); }
+  .node.pop { animation:pop .4s cubic-bezier(.3,1.6,.5,1); }
+  .node span { flex:1; display:grid; place-items:center; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; padding:0 .2rem; }
+  .node i { width:1rem; border-left:1px solid #C9921A; display:grid; place-items:center; background:#FFD878; } .node i::after { content:""; width:.35rem; height:.35rem; border-radius:50%; background:var(--ink); }
+  .arr { align-self:flex-end; width:1.3rem; height:clamp(2.3rem, 7.5vh, 3.2rem); margin-bottom:1rem; display:flex; align-items:center; }
+  .arr::before { content:""; flex:1; height:2px; background:var(--ink); } .arr::after { content:""; border:.28rem solid transparent; border-left:.45rem solid var(--ink); margin-left:-.1rem; }
+  .null { align-self:flex-end; height:clamp(2.3rem, 7.5vh, 3.2rem); display:grid; place-items:center; margin-bottom:1rem; padding:0 .6rem; border:1.5px dashed var(--grey); border-radius:.5rem; color:var(--muted); font-size:.78rem; font-weight:800; }
+
+  .bottom { display:grid; grid-template-columns:2fr 1fr 1.15fr 1.1fr 1fr; gap:.65rem; min-height:0; align-items:stretch; }
+  .p { padding:.6rem .8rem; display:flex; flex-direction:column; min-height:0; height:100%; }
+  .p h3 { margin:0 0 .35rem; font-size:.98rem; display:flex; justify-content:space-between; align-items:center; min-height:2.2rem; }
+  .grow { flex:1; display:flex; flex-direction:column; min-height:0; }
+  .tr { flex:1; max-height:1.9rem; display:grid; grid-template-columns:1.45fr 1.4rem 1.1fr 1.1fr 2.5rem 2.5rem 2.5rem; gap:.35rem; align-items:center; font-size:.76rem; border-bottom:1px solid var(--rowLine); }
+  .tr.h { color:var(--muted); font-weight:700; max-height:1.3rem; }
+  .tr span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .tr .mono { font-family:ui-monospace,"SF Mono",Menlo,monospace; font-size:.74rem; }
+  .pill { font-size:.62rem; font-weight:800; text-align:center; padding:.12rem 0; border-radius:99px; color:#fff; letter-spacing:.02em; }
+  .pill.ok { background:var(--good); } .pill.no { background:var(--bad); }
+  .cap { font-size:.68rem; color:var(--muted); margin-top:.2rem; }
+  #history { flex:1; overflow:hidden; min-height:0; }
+  .log { display:flex; align-items:center; gap:.5rem; height:1.7rem; border-bottom:1px solid var(--rowLine); font-size:.84rem; }
+  .log b { width:.5rem; height:.5rem; border-radius:50%; flex:none; } .log:first-child { font-weight:700; }
+  .log em { margin-left:auto; font-style:normal; color:var(--muted); font-size:.72rem; }
+  .cx { flex:1; display:grid; grid-template-columns:1.2fr .8fr 1.2fr; align-items:center; gap:.35rem; border-bottom:1px solid var(--rowLine); font-size:.84rem; max-height:3.4rem; }
+  .cx.h { max-height:1.4rem; font-size:.74rem; color:var(--muted); font-weight:700; }
+  .cx .nm { display:flex; align-items:center; gap:.4rem; font-weight:700; } .cx .nm i { width:.6rem; height:.6rem; border-radius:50%; }
+  .cx small { white-space:nowrap; display:block; color:var(--muted); font-size:.7rem; font-weight:500; }
+  .o { display:inline-block; padding:.12rem .5rem; border-radius:99px; font-weight:700; font-size:.78rem; }
+  .o.g { background:var(--okBg); color:var(--good); } .o.r { background:var(--badBg); color:var(--bad); }
+  .seg { display:flex; background:var(--empty); border-radius:99px; padding:.12rem; } .seg button { height:1.3rem; padding:0 .55rem; font-size:.68rem; background:transparent; color:var(--muted); border:0; border-radius:99px; }
+  .seg button.on { background:var(--card); color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.15); }
+  .bars { flex:1; display:flex; gap:.9rem; align-items:flex-end; justify-content:center; min-height:0; padding-top:.2rem; border-bottom:1px solid var(--line); }
+  .bar { flex:1; max-width:4.2rem; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; }
+  .bar div { width:100%; border-radius:.4rem .4rem 0 0; min-height:3px; transition:height 1.05s cubic-bezier(.22,1,.36,1), opacity .6s ease, transform .2s ease, filter .2s ease; }
+  .bar:hover div { filter:brightness(1.12); transform:scaleY(1.02); transform-origin:bottom; }
+  .bar em { font-style:normal; font-size:.7rem; font-weight:800; margin-bottom:.15rem; white-space:nowrap; }
+  .labels { display:flex; gap:.9rem; justify-content:center; font-size:.72rem; color:var(--muted); margin-top:.2rem; } .labels span { flex:1; max-width:4.2rem; text-align:center; }
+  .rec { background:var(--recBg); border-color:var(--recLine); }
+  .rec h3 { color:var(--dteal); justify-content:flex-start; gap:.45rem; }
+  .best { background:var(--dteal); color:var(--onTeal); font-size:.66rem; padding:.1rem .5rem; border-radius:99px; margin-left:auto; }
+  .rec ul { margin:.3rem 0; padding:0; list-style:none; font-size:.86rem; font-weight:600; }
+  .rec li { display:flex; gap:.4rem; align-items:center; margin-bottom:.15rem; } .rec li::before { content:"✓"; color:var(--good); font-weight:800; }
+  .rec p { margin:0; font-size:.8rem; color:var(--recText); }
+  .speed { margin-top:auto; background:var(--card); border:1px solid var(--recLine); border-radius:.6rem; padding:.35rem .6rem; font-size:.78rem; }
+  .speed b { color:var(--dteal); font-size:1.15rem; }
+  .empty-note { color:var(--muted); font-size:.85rem; text-align:center; }
+
+  body > * { transition:opacity .45s ease, transform .45s ease, background-color .3s, border-color .3s, color .3s; }
+  .card, input, button { transition:background-color .3s, border-color .3s, color .3s, transform .1s; }
+  .icon-btn { width:2.2rem; height:2.2rem; padding:0; border-radius:50%; background:var(--card); color:var(--ink); border:1px solid var(--line); display:grid; place-items:center; }
+  .icon-btn:hover { background:var(--empty); }
+  .icon-btn svg.ic { width:1.1rem; height:1.1rem; stroke:var(--ink); }
+  .info-btn { font:italic 700 1.15rem Georgia,"Times New Roman",serif; }
+  .sun { display:none; } :root[data-theme="dark"] .sun { display:block; } :root[data-theme="dark"] .moon { display:none; }
+  #viewer { position:fixed; inset:0; z-index:20; display:grid; place-items:center; background:var(--bg); opacity:0; visibility:hidden;
+            transition:opacity .5s ease .15s, visibility 0s linear .65s; }
+  #viewer img { max-height:92vh; max-width:92vw; border-radius:.8rem; box-shadow:0 12px 40px rgba(0,0,0,.28); transform:scale(.94); transition:transform .6s cubic-bezier(.2,.8,.2,1) .15s; }
+  #closeView { position:absolute; top:1rem; right:1.2rem; }
+  body.viewing #viewer { opacity:1; visibility:visible; transition:opacity .5s ease .2s, visibility 0s; }
+  body.viewing #viewer img { transform:none; }
+  body.viewing > *:not(#viewer) { opacity:0; transform:scale(.97); pointer-events:none; }
+  html.intro body > *:not(#agents):not(#crew):not(#done):not(#skip):not(#viewer) { opacity:0; }
+  #gate { position:fixed; inset:0; z-index:99999; display:flex; align-items:center; justify-content:center; background:var(--bg); color:var(--ink); cursor:pointer; user-select:none; opacity:1 !important; transition:opacity .8s cubic-bezier(.4,0,.2,1); }
+  #gate span { display:block; font:700 1.4rem/1.3 "Inter","Segoe UI",system-ui,sans-serif; letter-spacing:.2px; opacity:0; animation:gateIn 1.1s cubic-bezier(.2,.8,.2,1) .25s forwards, gatePulse 2.6s ease-in-out 1.5s infinite; transition:transform .7s cubic-bezier(.4,0,.2,1), filter .7s ease, opacity .5s ease, letter-spacing .7s ease; }
+  #gate .gd { display:inline-block; font-weight:700; animation:gateDot 1.4s ease-in-out infinite; }
+  #gate .gd:nth-child(2) { animation-delay:.2s; } #gate .gd:nth-child(3) { animation-delay:.4s; }
+  @keyframes gateDot { 0%,60%,100% { opacity:.2; transform:translateY(0); } 30% { opacity:1; transform:translateY(-4px); } }
+  #gate.out { opacity:0 !important; pointer-events:none; }
+  #gate.out span { animation:none; opacity:0; transform:scale(1.12) translateY(-10px); filter:blur(6px); letter-spacing:4px; }
+  @keyframes gateIn { from { opacity:0; transform:translateY(16px) scale(.96); filter:blur(8px); } to { opacity:1; transform:none; filter:none; } }
+  @keyframes gatePulse { 0%,100% { opacity:1; } 50% { opacity:.55; } }
+  .pre { opacity:0 !important; transform:translateY(14px) scale(.97) !important; pointer-events:none; transition:none !important; }
+  .part-hide { opacity:0 !important; transform:translateY(4px) scale(.96) !important; transition:opacity .32s cubic-bezier(.2,.8,.2,1), transform .32s cubic-bezier(.2,.8,.2,1); }
+  .typing-caret::after { content:"▍"; animation:blink .5s steps(2) infinite; margin-left:1px; }
+  body.building header, body.building .controls, body.building .bottom { pointer-events:none; }
+  .card { transition:opacity .6s ease, transform .6s ease, background-color .3s, border-color .3s, color .3s; }
+  .card.flash { animation:flash .9s ease; }
+  #agents, #crew, #skip { opacity:0; visibility:hidden; transition:opacity .6s, visibility 0s .6s; }
+  body.building #agents, body.building #crew, body.building #skip { opacity:1; visibility:visible; transition:opacity .4s; }
+  body.building.ending #agents, body.building.ending #crew, body.building.ending #skip { opacity:0; }
+  #agents { position:fixed; inset:0; z-index:50; pointer-events:none; overflow:hidden;
+            background-image:radial-gradient(rgba(18,151,156,.22) 1px, transparent 1px); background-size:24px 24px; }
+  .sel-box { position:absolute; border:1.5px solid var(--teal); border-radius:.6rem; pointer-events:none; box-shadow:0 0 0 1px rgba(18,151,156,.2); }
+  .sel-box .h { position:absolute; width:8px; height:8px; background:#fff; border:1.5px solid var(--teal); border-radius:2px; }
+  .sel-box .h.tl { left:-4px; top:-4px; } .sel-box .h.tr { right:-4px; top:-4px; }
+  .sel-box .h.bl { left:-4px; bottom:-4px; } .sel-box .h.br { right:-4px; bottom:-4px; }
+  .ag { position:absolute; left:0; top:0; will-change:transform; opacity:0; transition:opacity .4s; pointer-events:none; }
+  .ag.on { opacity:1; }
+  .ag svg { width:20px; height:20px; display:block; margin:-1px 0 0 -2px; filter:drop-shadow(0 2px 3px rgba(0,0,0,.35)); transition:transform .15s; transform-origin:2px 1px; }
+  .contact-glow { position:absolute; width:12px; height:12px; margin:-6px; border-radius:50%; background:var(--c); box-shadow:0 0 14px 4px var(--c); opacity:.85; pointer-events:none; }
+  .ag.press svg { transform:scale(.75); }
+  .ag.done .lb { opacity:0; transition:opacity .25s; }
+  .ag .lb { position:absolute; left:13px; top:17px; display:flex; align-items:center; gap:5px; background:var(--c); color:var(--fg); padding:2px 9px 2px 2px;
+            border-radius:99px; font:600 11px/1.2 system-ui,sans-serif; white-space:nowrap; box-shadow:0 3px 10px rgba(0,0,0,.28); border:1px solid rgba(0,0,0,.18); }
+  .ag .av { width:17px; height:17px; border-radius:50%; background:var(--fg); color:var(--c); display:grid; place-items:center; font-size:9px; font-weight:800; }
+  .ag .act { display:none; align-items:center; gap:4px; font-weight:500; opacity:.92; max-width:150px; overflow:hidden; }
+  .ag .act.has { display:inline-flex; } .ag .act u { width:5px; height:5px; border-radius:50%; background:var(--fg); animation:ping .9s infinite; flex:none; text-decoration:none; }
+  .ag .act i { font-style:normal; overflow:hidden; text-overflow:ellipsis; } .ag .act i.typing::after { content:"▍"; animation:blink .5s steps(2) infinite; }
+  .rp { position:absolute; width:12px; height:12px; margin:-6px; border-radius:50%; border:2px solid var(--c); animation:rp .65s ease-out forwards; }
+  .wire { position:absolute; border:2px dashed var(--teal); border-radius:.9rem; opacity:0; animation:wireIn .5s ease forwards; }
+  .wire.out { animation:wireOut .5s ease forwards; }
+  .guide { position:absolute; background:var(--teal); opacity:0; animation:guide 1.5s ease forwards; } .guide.h { height:1px; left:0; right:0; } .guide.v { width:1px; top:0; bottom:0; }
+  #crew { position:fixed; top:.5rem; left:50%; transform:translateX(-50%); z-index:55; background:var(--card); border:1px solid var(--line); border-radius:1rem; padding:.35rem .85rem .3rem; box-shadow:0 4px 14px rgba(0,0,0,.14); text-align:center; }
+  #crew .dots { display:flex; gap:.55rem; justify-content:center; }
+  #crew .dot { width:1.45rem; height:1.45rem; border-radius:50%; background:var(--c); color:var(--fg); display:grid; place-items:center; font-size:.62rem; font-weight:800; position:relative; border:1px solid rgba(0,0,0,.2); }
+  #crew .dot.act::after { content:""; position:absolute; inset:-3px; border-radius:50%; border:2px solid var(--c); animation:ping 1s infinite; }
+  #crew .dot.done { box-shadow:0 0 0 2px var(--good); }
+  #stageCap { font-size:.66rem; color:var(--muted); margin-top:.2rem; white-space:nowrap; }
+  #done { position:fixed; left:50%; top:50%; z-index:60; transform:translate(-50%,-50%) scale(.9); opacity:0; pointer-events:none; text-align:center; background:var(--card); border:1px solid var(--line);
+          border-radius:1.2rem; padding:1.5rem 2.6rem; box-shadow:0 18px 50px rgba(0,0,0,.3); transition:opacity .6s, transform .6s cubic-bezier(.2,.8,.2,1); }
+  #done.on { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  #done h2 { margin:0; font-size:1.9rem; letter-spacing:.02em; color:var(--teal); } #done p { margin:.35rem 0 .5rem; font-size:1.15rem; font-weight:800; color:var(--good); letter-spacing:.06em; }
+  #done small { color:var(--muted); font-size:.8rem; }
+  #skip { position:fixed; bottom:.7rem; left:50%; transform:translateX(-50%); z-index:60; pointer-events:auto; height:1.9rem; font-size:.8rem; background:var(--card); color:var(--ink); border:1px solid var(--line); box-shadow:0 2px 8px rgba(0,0,0,.15); }
+  #skip:hover { background:var(--empty); }
+  #devTag { position:fixed; left:0; top:0; z-index:65; pointer-events:none; display:inline-flex; align-items:center; gap:.4rem;
+            padding:.25rem .6rem; border-radius:.5rem; background:rgba(13,18,22,.9); border:1px solid rgba(18,151,156,.65);
+            box-shadow:0 4px 14px rgba(0,0,0,.35), 0 0 10px rgba(18,151,156,.25); color:#F2F2F2;
+            font:700 .7rem/1.2 "Inter",system-ui,sans-serif; letter-spacing:.05em; opacity:0; transition:opacity .35s ease; will-change:transform,opacity; }
+  #devTag.on { opacity:1; }
+  #devTag.exit { opacity:0; transition:opacity .45s ease, transform .45s ease; }
+  #devTag i { width:6px; height:6px; border-radius:50%; background:#22C55E; box-shadow:0 0 6px #22C55E; flex:none; }
+  @keyframes rp { to { transform:scale(4.5); opacity:0; } }
+  @keyframes ping { 0% { opacity:1; transform:scale(.8); } 100% { opacity:0; transform:scale(1.5); } }
+  @keyframes blink { 50% { opacity:0; } }
+  @keyframes wireIn { from { opacity:0; transform:scale(.96); } to { opacity:.85; transform:none; } }
+  @keyframes wireOut { from { opacity:.85; } to { opacity:0; } }
+  @keyframes guide { 20%,70% { opacity:.55; } 100% { opacity:0; } }
+  @keyframes flash { 40% { box-shadow:0 0 0 3px var(--teal); } }
+  @keyframes pop { from { transform:scale(.5); opacity:0; } to { transform:scale(1); opacity:1; } }
+  @keyframes slide { from { transform:translateX(.9rem); opacity:.3; } to { transform:none; opacity:1; } }
+  @keyframes bump { 40% { transform:scale(1.25); color:var(--teal); } }
+  @keyframes shake { 20%,60% { transform:translateX(-5px); } 40%,80% { transform:translateX(5px); } }
+  @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="10" width="18" height="4" rx="1"/><rect x="3" y="16" width="18" height="4" rx="1"/></svg></div>
+  <div><h1>Customer Service Ticket Buffer</h1><p>Case Study 12 | Queue Implementations</p></div>
+  <div class="right"><div class="live" id="live"><i></i><span>Connecting…</span></div>
+    <button class="icon-btn" id="soundBtn" aria-label="Toggle sound effects" aria-pressed="true" title="Toggle sound effects"><svg class="ic" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
+    <button class="icon-btn" id="replayBtn" aria-label="Replay build animation" title="Replay build animation"><svg class="ic" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg></button>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle light and dark theme" title="Toggle theme">
+      <svg class="ic moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="ic sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+    <div class="badge"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7l8-4 8 4-8 4zM4 12l8 4 8-4M4 17l8 4 8-4"/></svg>DSA Project</div>
+    <button class="icon-btn info-btn" id="infoBtn" aria-label="Open case study" title="View case study">i</button></div>
+</header>
+
+<div class="stats">
+  <div class="card stat" style="--c:#087F83"><div class="ib"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M8 6V4h8v2"/></svg></div><div><small>Buffer Capacity</small><b id="sCap">0</b><span class="sub" id="subCap"></span></div></div>
+  <div class="card stat" style="--c:#F5B52E"><div class="ib"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div><small>Tickets Waiting</small><b id="sWait">0</b><span class="sub" id="subWait"></span><div class="meter"><i id="meter"></i></div></div></div>
+  <div class="card stat" style="--c:#198754"><div class="ib"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg></div><div><small>Tickets Served</small><b id="sServed">0</b><span class="sub" id="subServed"></span></div></div>
+  <div class="card stat" style="--c:var(--ink)"><div class="ib"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12h12M12 6l6 6-6 6"/></svg></div><div><small>Total Operations</small><b id="sOps">0</b><span class="sub" id="subOps"></span></div></div>
+</div>
+
+<div class="card controls">
+  <label for="cap">Buffer Size</label><input id="cap" type="number" min="1" max="12" value="10">
+  <button class="reset" id="setCap">Reset Buffer</button>
+  <input id="ticket" placeholder="Ticket Name Input" aria-label="Ticket name">
+  <button id="enq">Add Ticket</button>
+  <button class="serve" id="deq">Serve Next Ticket</button>
+  <div class="legend"><span><i style="background:var(--amber)"></i>FRONT</span><span><i style="background:var(--grey)"></i>REAR</span><span><i style="background:var(--empty)"></i>EMPTY</span></div>
+</div>
+
+<div class="viz">
+  <div class="card q" style="--c:#D64545"><div class="top"><h2>A. Shifting Array Queue</h2><div class="tags"><span>FRONT</span><span class="g">REAR</span></div></div>
+    <div class="stage" id="vShifting"></div><div class="chips"><span class="chip">Enqueue O(1)</span><span class="chip">Dequeue O(n)</span></div></div>
+  <div class="card q" style="--c:#087F83"><div class="top"><h2>B. Circular Array Queue</h2><div class="tags"><span>FRONT</span><span class="g">REAR</span></div></div>
+    <div class="stage" id="vCircular"></div><div class="chips"><span class="chip">Enqueue O(1)</span><span class="chip">Dequeue O(1)</span></div></div>
+  <div class="card q" style="--c:#F5B52E"><div class="top"><h2>C. Linked Queue</h2><div class="tags"><span>FRONT</span><span class="g">REAR</span></div></div>
+    <div class="stage" id="vLinked"></div><div class="chips"><span class="chip">Enqueue O(1)</span><span class="chip">Dequeue O(1)</span></div></div>
+</div>
+
+<div class="bottom">
+  <div class="card p"><h3>Test Cases</h3><div class="grow" id="tests"></div><div class="cap">+X enqueue · − dequeue · ✓ accepted · ✗ rejected · ∅ empty</div></div>
+  <div class="card p"><h3>Queue Operation History</h3><div id="history"></div></div>
+  <div class="card p"><h3>Algorithm Complexity Comparison</h3><div class="grow" id="complex"></div><div class="cap" id="cxNote">Measuring…</div></div>
+  <div class="card p"><h3>Performance Comparison<span class="seg"><button id="bLog" class="on">Log</button><button id="bLin">Linear</button></span></h3>
+    <div class="bars" id="bars"></div><div class="labels" id="blabels"></div><div class="cap" style="text-align:center" id="barNote">Running benchmark…</div></div>
+  <div class="card p rec"><h3><svg class="ic" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15 6.7L3 16M3 12a9 9 0 0 1 15-6.7L21 8M3 21v-5h5M21 3v5h-5"/></svg>Recommended Algorithm</h3>
+    <b style="color:var(--dteal);font-size:1.1rem">Circular Queue <span class="best">BEST FIT</span></b>
+    <ul><li>O(1) enqueue</li><li>O(1) dequeue</li><li>Fixed-size memory</li><li>Efficient buffer utilization</li></ul>
+    <p>Tickets leave in arrival order, so front and rear only move forward and wrap with modulo. No shifting, no extra pointers.</p>
+    <div class="speed" id="speed">Measuring…</div></div>
+</div>
+
+<div id="agents" aria-hidden="true"></div>
+<div id="crew" aria-hidden="true"></div>
+<div id="done" aria-live="polite"><h2>10 AGENTS COMPLETED</h2><p>ALL PAGES SUCCESSFULLY BUILT</p><small>WEBSITE CONSTRUCTION COMPLETE</small></div>
+<div id="devTag" aria-hidden="true"><i></i>dev</div>
+<button id="skip">Skip intro</button>
+
+<div id="viewer" role="dialog" aria-modal="true" aria-label="Case study problem statement" aria-hidden="true">
+  <button class="icon-btn" id="closeView" aria-label="Close case study" title="Close (Esc)"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <img src="case-study.png" alt="Case Study 12: Customer Service Ticket Buffer problem statement">
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+const COLORS = { add:"#198754", serve:"#087F83", reset:"#687780", bad:"#D64545" };
+let capacity = 10, ops = [], served = 0, counter = 1, history = [], over = 0, under = 0, bench = null, scale = "log";
+let prev = { shifting:[], circular:[], linked:[] };
+
+/* ---------- history ---------- */
+function log(type, text) { history.unshift({ type, text }); history = history.slice(0, 30); renderHistory(); }
+function renderHistory() {
+  const box = $("history");
+  const rowPx = parseFloat(getComputedStyle(document.documentElement).fontSize) * 1.7;
+  const n = Math.max(1, Math.floor(box.clientHeight / rowPx));
+  box.innerHTML = history.slice(0, n).map((h, i) => `<div class="log"><b style="background:${COLORS[h.type]}"></b><span>${esc(h.text)}</span><em>#${history.length - i}</em></div>`).join("")
+    || '<div class="empty-note">No operations yet.</div>';
+}
+window.addEventListener("resize", renderHistory);
+
+/* ---------- visual helpers ---------- */
+const changed = (key, i, v) => prev[key][i] !== v;
+const chip = (n, label) => `<div class="info"><span class="chip m">${label}: <b>${n}</b></span></div>`;
+
+function slotRow(key, view, f, r) {
+  return `<div class="row">` + view.map((v, i) => {
+    const mk = i === f ? '<div class="mk F">FRONT</div>' : i === r ? '<div class="mk R">REAR</div>' : '<div class="mk"></div>';
+    const cls = v === null ? "" : i === f ? "occ front" : i === r ? "occ rear" : "occ";
+    const anim = v !== null && changed(key, i, v) ? (key === "shifting" ? "slide" : "pop") : "";
+    return `<div class="cell">${mk}<div class="slot ${cls} ${anim}" title="${v === null ? "empty" : esc(v)}">${v === null ? "" : esc(v)}</div><div class="idx">${i}</div></div>`;
+  }).join("") + `</div>`;
+}
+
+function renderShifting(q) {
+  const f = q.size ? 0 : -1, r = q.size ? q.size - 1 : -1;
+  $("vShifting").innerHTML = chip(q.moves, "Shift count") + slotRow("shifting", q.view, f, r) + `<div class="note">Every serve shifts all waiting tickets one slot left</div>`;
+}
+
+function ring(q) {
+  const cap = capacity, cx = 120, cy = 104, R = 66, s = cap > 9 ? 21 : 25, step = 2 * Math.PI / cap;
+  const pos = (i, rad = R) => { const a = -Math.PI / 2 + i * step; return [cx + rad * Math.cos(a), cy + rad * Math.sin(a)]; };
+  const f = q.size ? q.front : -1, r = q.size ? (q.front + q.size - 1) % cap : -1, wrapped = q.size > 0 && r < f;
+  let svg = `<svg class="ring" viewBox="0 0 240 212"><circle cx="${cx}" cy="${cy}" r="${R}" fill="none" style="stroke:var(--line)" stroke-width="1.5" stroke-dasharray="3 4"/>`;
+  if (q.size === cap) svg += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#F5B52E" stroke-opacity=".5" stroke-width="6"/>`;
+  else if (q.size >= 2) { const [x1, y1] = pos(f), [x2, y2] = pos(r), sweep = (q.size - 1) * step;
+    svg += `<path d="M${x1} ${y1} A${R} ${R} 0 ${sweep > Math.PI ? 1 : 0} 1 ${x2} ${y2}" fill="none" stroke="#F5B52E" stroke-opacity=".55" stroke-width="6" stroke-linecap="round"/>`; }
+  q.view.forEach((v, i) => {
+    const [x, y] = pos(i), [ix, iy] = pos(i, R - s / 2 - 9);
+    const fill = v === null ? "var(--empty)" : i === f ? "#F5B52E" : i === r ? "var(--grey)" : "var(--amberL)";
+    const stroke = v === null ? "var(--line)" : i === f ? "#C9921A" : i === r ? "#8F9CA4" : "var(--occBorder)";
+    svg += `<g ${v !== null && changed("circular", i, v) ? 'style="transform-origin:' + x + 'px ' + y + 'px;animation:pop .4s cubic-bezier(.3,1.6,.5,1)"' : ""}><rect x="${x - s / 2}" y="${y - s / 2}" width="${s}" height="${s}" rx="6" style="fill:${fill};stroke:${stroke}"/>` +
+           `<text x="${x}" y="${y + 3}" text-anchor="middle" font-size="8.5" font-weight="700" style="fill:${i === f ? '#17232A' : 'var(--ink)'}">${v === null ? "" : esc(String(v).slice(0, 3))}</text></g>` +
+           `<text x="${ix}" y="${iy + 2.5}" text-anchor="middle" font-size="7" style="fill:var(--muted)">${i}</text>`;
+  });
+  if (f >= 0) { const [fx, fy] = pos(f, R + s / 2 + 9), lbl = f === r ? "FRONT=REAR" : "FRONT";
+    svg += `<text x="${fx}" y="${fy + 3}" text-anchor="middle" font-size="8.5" font-weight="800" style="fill:var(--dteal)">${lbl}</text>`;
+    if (r !== f) { const [rx, ry] = pos(r, R + s / 2 + 9); svg += `<text x="${rx}" y="${ry + 3}" text-anchor="middle" font-size="8.5" font-weight="800" fill="#D64545">REAR</text>`; } }
+  svg += `<text x="${cx}" y="${cy - 2}" text-anchor="middle" font-size="22" font-weight="800" style="fill:var(--ink)">${q.size}/${cap}</text>` +
+         `<text x="${cx}" y="${cy + 13}" text-anchor="middle" font-size="8.5" style="fill:${wrapped ? "var(--warn)" : "var(--muted)"}" font-weight="${wrapped ? 800 : 500}">${wrapped ? "↻ wrapped around" : "↻ clockwise"}</text></svg>`;
+  return { svg, wrapped };
+}
+function renderCircular(q) {
+  const { svg, wrapped } = ring(q);
+  $("vCircular").innerHTML = chip(q.moves, "Movements") + svg + `<div class="note ${wrapped ? "on" : ""}">${wrapped ? "Rear passed the end and wrapped to slot " + ((q.front + q.size - 1) % capacity) : "Rear wraps to slot 0 using modulo"}</div>`;
+}
+
+function renderLinked(q) {
+  const n = q.view.length;
+  const nodes = q.view.map((v, i) => `<div class="nwrap"><div class="mk ${i === 0 ? "F" : i === n - 1 ? "R" : ""}">${i === 0 ? (n === 1 ? "FRONT=REAR" : "FRONT") : i === n - 1 ? "REAR" : ""}</div><div class="node ${changed("linked", i, v) ? "pop" : ""}" title="${esc(v)}"><span>${esc(v)}</span><i></i></div></div><div class="arr"></div>`).join("");
+  $("vLinked").innerHTML = chip(q.moves, "Movements") +
+    `<div class="row" style="align-items:flex-start;gap:.2rem">${nodes}<div class="nwrap"><div class="mk"></div><div class="null" style="margin:0;height:clamp(2.3rem,7.5vh,3.2rem)">NULL</div></div></div>` +
+    `<div class="note">${n ? "FRONT → … → REAR → NULL" : "FRONT = NULL, REAR = NULL"} · serving moves only the head pointer</div>`;
+}
+
+/* ---------- app state ---------- */
+function setStat(id, v) { const el = $(id); if (el.textContent !== String(v)) { el.textContent = v; el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); } }
+function flashCards() { document.querySelectorAll(".q").forEach(c => { c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake"); }); }
+
+async function runDemo(op, prevOps) {
+  let d;
+  try { d = await (await fetch("/api/demo", { method:"POST", body: JSON.stringify({ capacity, ops }) })).json(); }
+  catch (e) { $("live").classList.remove("on"); $("live").lastChild.textContent = "Server offline"; return; }
+  if (d.error) { ops = prevOps; log("bad", "Error: " + d.error); return; }
+  if (op) {
+    if (op === "d") { if (d.circular.last === null) { under++; log("bad", "Underflow: buffer empty"); flashCards(); } else { served++; log("serve", "Served " + d.circular.last); } }
+    else if (d.circular.last) log("add", "Added " + op.slice(2));
+    else { over++; log("bad", "Overflow: rejected " + op.slice(2)); flashCards(); }
+  }
+  const pct = Math.round(d.circular.size / capacity * 100);
+  setStat("sCap", capacity); setStat("sWait", d.circular.size); setStat("sServed", served); setStat("sOps", ops.length);
+  $("subCap").textContent = (capacity - d.circular.size) + " free"; $("subWait").textContent = pct + "% full"; $("meter").style.width = pct + "%";
+  $("subServed").textContent = under + " underflow" + (under === 1 ? "" : "s"); $("subOps").textContent = over + " overflow" + (over === 1 ? "" : "s");
+  renderShifting(d.shifting); renderCircular(d.circular); renderLinked(d.linked);
+  prev = { shifting: d.shifting.view, circular: d.circular.view, linked: d.linked.view };
+}
+
+$("setCap").onclick = () => {
+  const c = +$("cap").value;
+  if (!(c >= 1 && c <= 12)) { log("bad", "Invalid size: use 1 to 12"); return; }
+  capacity = c; ops = []; served = over = under = 0; counter = 1; history = []; prev = { shifting:[], circular:[], linked:[] };
+  log("reset", "Queue reset (size " + c + ")"); runDemo();
+};
+$("enq").onclick = () => { const b = $("ticket"); const name = b.value.trim() || "T" + counter; counter++; b.value = ""; const p = ops; ops = [...ops, "e:" + name]; runDemo("e:" + name, p); };
+$("deq").onclick = () => { const p = ops; ops = [...ops, "d"]; runDemo("d", p); };
+$("ticket").addEventListener("keydown", e => { if (e.key === "Enter") $("enq").click(); });
+
+/* ---------- tests ---------- */
+const fmtExp = s => s === "ValueError" ? s : s.replace(/[\[\]']/g, "").split(", ").map(x => x === "True" ? "✓" : x === "False" ? "✗" : x === "None" ? "∅" : x).join(" ");
+const fmtOps = s => s === "-" ? "-" : s.split(" ").map(o => o === "d" ? "−" : "+" + o.slice(2)).join(" ");
+async function loadTests() {
+  const rows = await (await fetch("/api/tests")).json();
+  $("live").classList.add("on"); $("live").lastChild.textContent = "Python backend live";
+  const pill = r => `<span class="pill ${r.pass ? "ok" : "no"}">${r.pass ? "PASS" : "FAIL"}</span>`;
+  $("tests").innerHTML = '<div class="tr h"><span>Test</span><span>Size</span><span>Operations</span><span>Expected</span><span>Shift</span><span>Circ.</span><span>Linked</span></div>' +
+    rows.map(r => `<div class="tr"><span title="${esc(r.name)}">${esc(r.name)}</span><span>${r.capacity}</span><span class="mono" title="${esc(r.ops)}">${esc(fmtOps(r.ops))}</span><span class="mono" title="${esc(r.expected)}">${esc(fmtExp(r.expected))}</span>${pill(r.results.shifting)}${pill(r.results.circular)}${pill(r.results.linked)}</div>`).join("");
+}
+
+/* ---------- benchmark ---------- */
+const KEYS = [["shifting", "Shifting", "#D64545"], ["circular", "Circular", "#129AA0"], ["linked", "Linked", "#F5B52E"]];
+function drawBars() {
+  const last = bench[bench.length - 1], max = Math.max(...KEYS.map(k => last[k[0]].ms));
+  const h = ms => scale === "lin" ? ms / max : Math.log10(ms * 1000 + 1) / Math.log10(max * 1000 + 1);
+  const targets = KEYS.map(([k]) => Math.max(1, h(last[k].ms) * 82));
+  const barsBox = $("bars");
+  if (barsBox.children.length !== KEYS.length) {
+    barsBox.innerHTML = KEYS.map(([, , c]) => `<div class="bar"><em>0 ms</em><div style="height:0%;opacity:0;background:${c}"></div></div>`).join("");
+    $("blabels").innerHTML = KEYS.map(k => `<span>${k[1]}</span>`).join("");
+    const run = () => {
+      [...barsBox.children].forEach((bar, i) => {
+        const val = last[KEYS[i][0]].ms, dec = (String(val).split(".")[1] || "").length;
+        const em = bar.querySelector("em"), div = bar.querySelector("div");
+        setTimeout(() => {
+          div.style.opacity = "1"; div.style.height = targets[i] + "%";
+          const t0 = performance.now(), dur = 950;
+          (function step(now) {
+            const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+            em.textContent = (val * e).toFixed(dec) + " ms";
+            if (p < 1) requestAnimationFrame(step); else em.textContent = val + " ms";
+          })(t0);
+        }, i * 110);
+      });
+    };
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); run(); } }, { threshold: 0.1 });
+      io.observe(barsBox);
+    } else run();
+  } else {
+    [...barsBox.children].forEach((bar, i) => {
+      bar.querySelector("div").style.height = targets[i] + "%";
+      bar.querySelector("em").textContent = last[KEYS[i][0]].ms + " ms";
+    });
+  }
+  $("barNote").textContent = `Measured: serve all ${last.n} tickets (${scale === "lin" ? "linear" : "log"} scale)`;
+}
+$("bLin").onclick = () => { scale = "lin"; $("bLin").classList.add("on"); $("bLog").classList.remove("on"); bench && drawBars(); };
+$("bLog").onclick = () => { scale = "log"; $("bLog").classList.add("on"); $("bLin").classList.remove("on"); bench && drawBars(); };
+
+async function loadBench() {
+  bench = await (await fetch("/api/benchmark")).json();
+  const last = bench[bench.length - 1];
+  drawBars();
+  const row = ([k, name, c], enq, deq, good, note) => `<div class="cx"><span class="nm"><i style="background:${c}"></i><span>${name}<small>${note}</small></span></span><span><span class="o g">${enq}</span></span><span><span class="o ${good ? "g" : "r"}">${deq}</span><small>${last[k].moves.toLocaleString()} moves</small></span></div>`;
+  $("complex").innerHTML = '<div class="cx h"><span>Algorithm</span><span>Enqueue</span><span>Dequeue</span></div>' +
+    row(KEYS[0], "O(1)", "O(n)", false, "shifts items") + row(KEYS[1], "O(1)", "O(1)", true, "modulo index") + row(KEYS[2], "O(1)", "O(1)", true, "head pointer");
+  $("cxNote").textContent = `Moves counted while serving all ${last.n} tickets`;
+  $("speed").innerHTML = `<b>${Math.round(last.shifting.ms / last.circular.ms)}×</b> faster than shifting<br>at n = ${last.n} (measured)`;
+}
+
+/* ---------- theme ---------- */
+function applyTheme(t) { document.documentElement.dataset.theme = t; try { localStorage.setItem("theme", t); } catch (e) {} }
+$("themeBtn").onclick = () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+
+/* ---------- case study viewer ---------- */
+function openView() { document.body.classList.add("viewing"); $("viewer").setAttribute("aria-hidden", "false"); $("closeView").focus(); }
+function closeView() { document.body.classList.remove("viewing"); $("viewer").setAttribute("aria-hidden", "true"); $("infoBtn").focus(); }
+$("infoBtn").onclick = openView; $("closeView").onclick = closeView;
+$("viewer").addEventListener("click", e => { if (e.target.id === "viewer") closeView(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("viewing")) closeView(); });
+
+log("reset", "Queue ready (size 10)");
+const sfx = (() => {
+  let on = true, unlocked = false, lc = 0, lt = 0, mi = 0, ki = 0;
+  const load = (src, vol) => {
+    const a = new Audio(src); a.volume = vol; a.preload = "auto";
+    a.onerror = () => console.warn("Audio failed to load:", src);
+    return a;
+  };
+  const mPool = [
+    load("models/mouse/dragon-studio-mouse-click-398644.mp3", 0.35),
+    load("models/mouse/soundreality-computer-mouse-click-478758.mp3", 0.35),
+    load("models/mouse/universfield-computer-mouse-click-02-383961.mp3", 0.35)
+  ];
+  const kPool = [
+    load("models/keyboard/ncprime-keyboard-typing-3-292593.mp3", 0.22),
+    load("models/keyboard/dragon-studio-keyboard-typing-effect-free-393912.mp3", 0.22)
+  ];
+  const popA = load("models/other/pop.mp3", 0.4);
+  const doneA = load("models/other/done.mp3", 0.45);
+  const all = [...mPool, ...kPool, popA, doneA];
+  const EVS = ["pointerdown", "mousedown", "touchstart", "keydown", "click"];
+  const unlock = () => {
+    if (unlocked) return;
+    unlocked = true;
+    EVS.forEach(ev => window.removeEventListener(ev, unlock, true));
+    // Prime every clip inside this user gesture so Safari/Chrome allow later timer-driven play()
+    all.forEach(a => {
+      a.muted = true;
+      const pr = a.play();
+      const reset = () => { if (!a._real) { a.pause(); a.currentTime = 0; } a.muted = false; };
+      pr && pr.then ? pr.then(reset).catch(() => { a.muted = false; }) : reset();
+    });
+  };
+  // capture phase: runs BEFORE button handlers, so the very first click already has sound
+  EVS.forEach(ev => window.addEventListener(ev, unlock, { passive: true, capture: true }));
+  function play(a) {
+    if (!on || !unlocked) return;
+    try { a._real = true; a.muted = false; a.currentTime = 0; a.play().catch(e => console.warn("Audio play blocked:", e.message)); } catch (e) {}
+  }
+  return {
+    click: () => { const t = performance.now(); if (t - lc < 60) return; lc = t; play(mPool[mi++ % mPool.length]); },
+    type: () => { const t = performance.now(); if (t - lt < 55) return; lt = t; play(kPool[ki++ % kPool.length]); },
+    drag: () => { const t = performance.now(); if (t - lc < 60) return; lc = t; play(mPool[0]); },
+    drop: () => { const t = performance.now(); if (t - lc < 60) return; lc = t; play(mPool[1]); },
+    resize: () => { const t = performance.now(); if (t - lc < 60) return; lc = t; play(mPool[2]); },
+    pop: () => play(popA),
+    done: () => play(doneA),
+    toggle() { on = !on; return on; },
+    isOn: () => on
+  };
+})();
+$("soundBtn").onclick = () => {
+  const on = sfx.toggle();
+  $("soundBtn").setAttribute("aria-pressed", on);
+  $("soundBtn").style.opacity = on ? "1" : ".45";
+  if (on) sfx.click();
+};
+if (!sfx.isOn()) { $("soundBtn").setAttribute("aria-pressed", "false"); $("soundBtn").style.opacity = ".45"; }
+/* ---------- 10-agent build animation (simulated visual demo only) ---------- */
+const AGENTS = [
+  { n:"Layout Agent", c:"#12B5B0", fg:"#04292A", g:"LA", pref:".viz", say:["Creating grid", "Positioning sections", "Resizing layout"] },
+  { n:"Header Agent", c:"#EC4899", fg:"#fff", g:"H", pref:"header", say:["Adding title", "Positioning header", "Resizing badge"] },
+  { n:"Statistics Agent", c:"#F97316", fg:"#fff", g:"S", pref:".stats", say:["Dragging 4 cards", "Aligning stats", "Resizing panels"] },
+  { n:"Controls Agent", c:"#3B82F6", fg:"#fff", g:"C", pref:".controls", say:["Placing inputs", "Adding buttons", "Snapping controls"] },
+  { n:"Shifting Queue Agent", c:"#22C55E", fg:"#06290F", g:"Q1", pref:".viz .q:nth-child(1)", say:["Building array", "Positioning slots", "Adding shift count"] },
+  { n:"Circular Queue Agent", c:"#8B5CF6", fg:"#fff", g:"Q2", pref:".viz .q:nth-child(2)", say:["Creating ring", "Placing FRONT/REAR", "Modulo wrap"] },
+  { n:"Linked Queue Agent", c:"#EF4444", fg:"#fff", g:"Q3", pref:".viz .q:nth-child(3)", say:["Adding nodes", "Connecting arrows", "Setting NULL"] },
+  { n:"Charts Agent", c:"#EAB308", fg:"#2B2100", g:"▥", pref:"#bars", say:["Dragging charts", "Resizing graph", "Scaling bars"] },
+  { n:"Testing Agent", c:"#06B6D4", fg:"#032A33", g:"✓", pref:"#tests", say:["Adding test table", "Aligning columns", "PASS/FAIL pills"] },
+  { n:"Styling Agent", c:"#FFFFFF", fg:"#17232A", g:"★", pref:".bottom", say:["Adjusting colors", "Final alignment", "Responsive check"] }
+];
+const STAGE_MS = 4200;
+const sel = s => document.querySelector(s), sela = s => [...document.querySelectorAll(s)];
+const rand = (a, b) => a + Math.random() * (b - a);
+const center = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+const allParts = () => [sel("header"), sel(".stats"), sel(".controls"), ...sela(".q"), ...sela(".bottom > .card")];
+let intro = null;
+
+function later(fn, ms) { const t = setTimeout(() => intro && fn(), ms); intro.timers.push(t); }
+function setAct(a, text, typing) {
+  const box = a.el.querySelector(".act"), s = box.querySelector("i"); clearInterval(a.iv);
+  box.classList.add("has"); s.classList.remove("typing");
+  if (!typing) { s.textContent = text; return; }
+  let k = 0; s.textContent = ""; s.classList.add("typing");
+  a.iv = setInterval(() => { s.textContent = text.slice(0, ++k); sfx.type(); if (k >= text.length) { clearInterval(a.iv); s.classList.remove("typing"); } }, 38);
+}
+function ripple(a) { sfx.click(); const r = document.createElement("div"); r.className = "rp"; r.style.cssText = `left:${a.x}px;top:${a.y}px;--c:${a.d.c}`; $("agents").appendChild(r); setTimeout(() => r.remove(), 700); }
+function press(a) { a.el.classList.add("press"); setTimeout(() => a.el.classList.remove("press"), 170); }
+function highlight(el, c) { const o = el.style.outline, oo = el.style.outlineOffset; el.style.outline = "2px solid " + c; el.style.outlineOffset = "2px"; setTimeout(() => { el.style.outline = o; el.style.outlineOffset = oo; }, 650); }
+
+function pickTarget(a) {
+  const vis = intro.revealed, pref = sel(a.d.pref);
+  let bestX = innerWidth * .5, bestY = innerHeight * .5, bestEl = null, bestScore = -1;
+  for (let t = 0; t < 8; t++) {
+    let host = null, el = null, r;
+    if (pref && vis.some(e => e === pref || e.contains(pref)) && Math.random() < .7) host = pref;
+    else if (vis.length) host = vis[Math.floor(Math.random() * vis.length)];
+    if (host) {
+      const kids = host.querySelectorAll("button,input,.slot,.tr,.node,.stat,.bar,.log,.cx,h2,h3");
+      if (kids.length && Math.random() < .6) { el = kids[Math.floor(Math.random() * kids.length)]; r = el.getBoundingClientRect(); } else r = host.getBoundingClientRect();
+    } else r = { left: innerWidth * .15, top: innerHeight * .2, width: innerWidth * .7, height: innerHeight * .55 };
+    const f = el ? [.5, .5] : [rand(.1, .9), rand(.1, .9)];
+    const x = r.left + r.width * f[0], y = r.top + r.height * f[1];
+    let minD = 1e9;
+    for (const o of intro.agents) {
+      if (o === a) continue;
+      const dx = Math.abs(x - o.tx) / 190, dy = Math.abs(y - o.ty) / 48;
+      minD = Math.min(minD, Math.hypot(dx, dy));
+    }
+    if (minD > bestScore) { bestScore = minD; bestX = x; bestY = y; bestEl = el; }
+    if (minD >= 1) break;
+  }
+  a.tx = bestX; a.ty = bestY; a.el2 = bestEl;
+}
+function doAct(a, now) {
+  const msg = a.d.say[Math.floor(Math.random() * a.d.say.length)];
+  if (Math.random() < .55) { ripple(a); press(a); if (a.el2) highlight(a.el2, a.d.c); setAct(a, msg, false); } else setAct(a, msg, true);
+  a.dot.classList.add("act"); a.until = now + rand(700, 1400);
+}
+function lead(i, pt, label, ms, cb) {
+  const a = intro.agents[i]; a.locked = true; a.state = "move"; a.tx = pt[0]; a.ty = pt[1]; a.dot.classList.add("act"); setAct(a, label, true);
+  later(() => { ripple(a); press(a); cb && cb(); }, ms);
+  later(() => { a.locked = false; a.state = "act"; a.until = 0; }, ms + 600);
+}
+function reveal(el) { el.classList.remove("pre"); intro.revealed.push(el); const w = intro.wires.get(el); if (w) { w.style.animation = ""; w.classList.add("out"); setTimeout(() => w.remove(), 550); } }
+const easeIO = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+function moveTo(a, tx, ty, dur, cb) {
+  const sx = a.x, sy = a.y, mx = (sx + tx) / 2 + (sy - ty) * .08, my = (sy + ty) / 2 + (tx - sx) * .08;
+  const t0 = performance.now();
+  (function step(now) {
+    if (!intro) return;
+    const p = Math.min(1, (now - t0) / dur), e = easeIO(p), u = 1 - e;
+    a.x = u * u * sx + 2 * u * e * mx + e * e * tx;
+    a.y = u * u * sy + 2 * u * e * my + e * e * ty;
+    a.tx = a.x; a.ty = a.y;
+    a.el.style.transform = `translate3d(${a.x}px,${a.y}px,0)`;
+    if (p < 1) requestAnimationFrame(step); else cb && cb();
+  })(t0);
+}
+function traceBorder(a, r, dur, box, cb) {
+  const pts = [[r.left, r.top], [r.right, r.top], [r.right, r.bottom], [r.left, r.bottom], [r.left, r.top]];
+  const glow = document.createElement("div"); glow.className = "contact-glow"; glow.style.setProperty("--c", a.d.c);
+  $("agents").appendChild(glow);
+  const t0 = performance.now();
+  (function step(now) {
+    if (!intro) { glow.remove(); return; }
+    const p = Math.min(1, (now - t0) / dur), seg = Math.min(3, Math.floor(p * 4)), sp = (p * 4) - seg;
+    const [x1, y1] = pts[seg], [x2, y2] = pts[seg + 1];
+    a.x = x1 + (x2 - x1) * sp; a.y = y1 + (y2 - y1) * sp; a.tx = a.x; a.ty = a.y;
+    a.el.style.transform = `translate3d(${a.x}px,${a.y}px,0)`;
+    glow.style.left = a.x + "px"; glow.style.top = a.y + "px";
+    if (box) {
+      if (seg === 0) box.style.borderTopColor = a.d.c;
+      if (seg === 1) box.style.borderRightColor = a.d.c;
+      if (seg === 2) box.style.borderBottomColor = a.d.c;
+      if (seg === 3) box.style.borderLeftColor = a.d.c;
+    }
+    if (p < 1) requestAnimationFrame(step);
+    else { glow.remove(); cb && cb(); }
+  })(t0);
+}
+function makeWires() {
+  allParts().forEach((el, k) => {
+    later(() => {
+      const r = el.getBoundingClientRect(), a = intro.agents[k % 2];
+      a.locked = true; a.state = "move"; a.dot.classList.add("act"); setAct(a, "Tracing layout", true);
+      moveTo(a, r.left, r.top, 420, () => {
+        const w = document.createElement("div"); w.className = "wire";
+        w.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;opacity:.85;animation:none;border-color:transparent`;
+        $("agents").appendChild(w); intro.wires.set(el, w);
+        ripple(a);
+        traceBorder(a, r, 650, w, () => { a.locked = false; a.state = "act"; a.until = 0; });
+      });
+    }, k * 280);
+  });
+}
+function guides() {
+  const add = (cls, pos) => { const g = document.createElement("div"); g.className = "guide " + cls; g.style[cls === "h" ? "top" : "left"] = pos + "px"; $("agents").appendChild(g); setTimeout(() => g.remove(), 1600); };
+  [sel("header"), sel(".stats"), sel(".controls"), sel(".viz"), sel(".bottom")].forEach(e => add("h", e.getBoundingClientRect().top));
+  sela(".q").forEach(e => add("v", e.getBoundingClientRect().left)); add("v", sel(".stats").getBoundingClientRect().right);
+}
+function flashAll() { sela(".card").forEach(c => { c.classList.remove("flash"); void c.offsetWidth; c.classList.add("flash"); }); }
+
+function dragAndPlace(i, el, label, delay = 0, onDone) {
+  later(() => {
+    const r = el.getBoundingClientRect(), a = intro.agents[i];
+    const sx = Math.max(24, r.left - 90), sy = Math.max(48, r.top - 36);
+    const sw = Math.max(90, r.width * .6), sh = Math.max(40, r.height * .6);
+    a.locked = true; a.state = "move"; a.dot.classList.add("act"); setAct(a, label, true);
+    moveTo(a, sx, sy, 850, () => {
+      const box = document.createElement("div"); box.className = "sel-box";
+      box.innerHTML = `<span class="h tl"></span><span class="h tr"></span><span class="h bl"></span><span class="h br"></span>`;
+      box.style.cssText = `left:${sx}px;top:${sy}px;width:${sw}px;height:${sh}px;border-color:${a.d.c}`;
+      $("agents").appendChild(box); a.el.classList.add("press"); ripple(a);
+      const t0 = performance.now(), dur = 1150;
+      (function drag(now) {
+        if (!intro) { box.remove(); return; }
+        const p = Math.min(1, (now - t0) / dur), e = easeIO(p);
+        const x = sx + (r.left - sx) * e, y = sy + (r.top - sy) * e;
+        box.style.left = x + "px"; box.style.top = y + "px";
+        a.x = x; a.y = y; a.tx = x; a.ty = y;
+        a.el.style.transform = `translate3d(${a.x}px,${a.y}px,0)`;
+        if (p < 1) requestAnimationFrame(drag);
+        else {
+          a.el.classList.remove("press"); ripple(a);
+          moveTo(a, r.left + sw, r.top + sh, 420, () => {
+            a.el.classList.add("press"); setAct(a, "Resizing", false);
+            const t1 = performance.now(), rdur = 950;
+            (function resize(now2) {
+              if (!intro) { box.remove(); return; }
+              const q = Math.min(1, (now2 - t1) / rdur), re = easeIO(q);
+              const w = sw + (r.width - sw) * re, h = sh + (r.height - sh) * re;
+              box.style.width = w + "px"; box.style.height = h + "px";
+              a.x = r.left + w; a.y = r.top + h; a.tx = a.x; a.ty = a.y;
+              a.el.style.transform = `translate3d(${a.x}px,${a.y}px,0)`;
+              if (q < 1) requestAnimationFrame(resize);
+              else {
+                a.el.classList.remove("press"); reveal(el); ripple(a);
+                box.remove(); a.locked = false; a.state = "act"; a.until = 0;
+                onDone && onDone();
+              }
+            })(t1);
+          });
+        }
+      })(t0);
+    });
+  }, delay);
+}
+
+function discoverChildren(box) {
+  const leafSel = "button,input,select,svg,.slot,.chip,.pill,.badge,.live,.logo,.bar,.tr,.log,.cx,.null,.speed";
+  return [...box.querySelectorAll("*")]
+    .filter(el => {
+      if (el.closest(".ag") || el.offsetParent === null) return false;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) return false;
+      if (el.matches(leafSel)) return !el.parentElement.closest(leafSel);
+      return el.children.length === 0 && el.textContent.trim().length > 0;
+    });
+}
+function buildBox(agentIdx, box, label, onDone) {
+  intro.pending = (intro.pending || 0) + 1;
+  const kids = discoverChildren(box);
+  kids.forEach(k => k.classList.add("part-hide"));
+  dragAndPlace(agentIdx, box, label, 0, () => {
+    placeSeq(agentIdx, kids, "Building " + label.toLowerCase(), 150, el => {
+      if (el.tagName === "B" && el.closest(".stat")) countUp(el, 450);
+      else if (el.classList.contains("bar")) {
+        const d = el.querySelector("div"), em = el.querySelector("em");
+        if (d) { const h = d.style.height; d.style.height = "0%"; requestAnimationFrame(() => requestAnimationFrame(() => d.style.height = h)); }
+        if (em) typeText(em, 18);
+      }
+      else if (el.children.length === 0 && el.textContent.trim().length > 0) typeText(el, el.matches("header h1, header p") ? 26 : 18);
+    }, () => {
+      box.classList.add("flash");
+      setTimeout(() => box.classList.remove("flash"), 650);
+      intro.pending--;
+      onDone && onDone();
+    });
+  });
+}
+function typeText(el, ms = 18, cb) {
+  if (el.dataset.typing === "1") { cb && cb(); return; }
+  const full = el.dataset.full || (el.dataset.full = el.textContent);
+  if (!full.trim() || matchMedia("(prefers-reduced-motion: reduce)").matches) { cb && cb(); return; }
+  el.dataset.typing = "1";
+  el.classList.add("typing-caret");
+  let k = 0; el.textContent = "";
+  const iv = setInterval(() => {
+    if (!intro) { el.textContent = full; el.classList.remove("typing-caret"); el.dataset.typing = "0"; clearInterval(iv); cb && cb(); return; }
+    el.textContent = full.slice(0, ++k); sfx.type();
+    if (k >= full.length) { clearInterval(iv); el.classList.remove("typing-caret"); el.dataset.typing = "0"; cb && cb(); }
+  }, ms);
+  intro.timers.push(iv);
+}
+function countUp(el, dur = 450) {
+  const target = parseInt(el.textContent, 10);
+  if (isNaN(target) || target <= 0) return;
+  const t0 = performance.now();
+  (function step(now) {
+    const p = Math.min(1, (now - t0) / dur);
+    el.textContent = Math.round(target * p);
+    if (p < 1) requestAnimationFrame(step);
+  })(t0);
+}
+function placeSeq(agentIdx, els, label, stepMs, onEach, done) {
+  const a = intro.agents[agentIdx];
+  a.locked = true; a.state = "move"; a.dot.classList.add("act"); setAct(a, label, true);
+  let k = 0;
+  (function next() {
+    if (!intro || k >= els.length) {
+      a.locked = false; a.state = "act"; a.until = 0;
+      done && done(); return;
+    }
+    const el = els[k++], r = el.getBoundingClientRect();
+    moveTo(a, r.left + Math.min(18, r.width * .3), r.top + r.height * .5, stepMs, () => {
+      el.classList.remove("part-hide");
+      a.el.classList.add("press"); ripple(a);
+      setTimeout(() => a.el.classList.remove("press"), 140);
+      onEach && onEach(el);
+      later(next, 90);
+    });
+  })();
+}
+function runStage(i) {
+  const caps = ["Empty canvas & main layout", "Header & project title", "Four statistic cards", "Buffer & ticket controls", "Shifting array queue", "Circular array queue", "Linked queue", "Test cases table", "Performance charts", "Final alignment & completion"];
+  $("stageCap").textContent = `Simulated demo · Stage ${i + 1}/10 · ${caps[i]}`;
+  const bc = sela(".bottom > .card"), qs = sela(".q");
+  if (i === 0) makeWires();
+  else if (i === 1) buildBox(1, sel("header"), "Header");
+  else if (i === 2) buildBox(2, sel(".stats"), "Statistics");
+  else if (i === 3) buildBox(3, sel(".controls"), "Controls");
+  else if (i === 4) buildBox(4, qs[0], "Shifting Queue");
+  else if (i === 5) buildBox(5, qs[1], "Circular Queue");
+  else if (i === 6) buildBox(6, qs[2], "Linked Queue");
+  else if (i === 7) buildBox(8, bc[0], "Test Cases");
+  else if (i === 8) {
+    buildBox(7, bc[3], "Performance Charts");
+    later(() => buildBox(0, bc[1], "History"), 300);
+    later(() => buildBox(9, bc[2], "Complexity"), 600);
+    later(() => buildBox(9, bc[4], "Summary"), 900);
+  }
+  else {
+    (function waitDone() {
+      if (!intro) return;
+      if (intro.pending > 0) { later(waitDone, 300); return; }
+      lead(9, center(sel(".bottom")), "Final alignment", 600, () => { guides(); flashAll(); });
+      later(() => finale(), 1200);
+    })();
+  }
+}
+function finale() {
+  const dots = sela("#crew .dot");
+  intro.agents.forEach((a, i) => { const r = dots[i].getBoundingClientRect(); a.locked = true; a.state = "move"; a.el.classList.add("done"); moveTo(a, r.left + r.width / 2, r.top + r.height / 2, 1100); });
+  later(() => dots.forEach((d, i) => later(() => { d.classList.remove("act"); d.classList.add("done"); d.firstChild.textContent = "✓"; sfx.pop(); ripple(intro.agents[i]); }, i * 110)), 2000);
+  later(() => { $("done").classList.add("on"); sfx.done(); }, 3300);
+  later(() => $("done").classList.remove("on"), 6400);
+  later(() => endIntro(), 6800);
+}
+function frame(t) {
+  if (!intro) return;
+  const dt = Math.min(.05, (t - intro.last) / 1000); intro.last = t;
+  for (const a of intro.agents) {
+    if (a.locked) continue;
+    const dx = a.tx - a.x, dy = a.ty - a.y, dist = Math.hypot(dx, dy), k = 1 - Math.exp(-dt * a.sp);
+    a.x += dx * k; a.y += dy * k;
+    a.el.style.transform = `translate3d(${a.x}px,${a.y}px,0)`;
+    if (a.state === "move" && dist < 8 && t > a.wait) { a.state = "act"; doAct(a, t); }
+    else if (a.state === "act" && t > a.until) { a.state = "move"; a.dot.classList.remove("act"); pickTarget(a); a.wait = t + rand(250, 600); }
+  }
+  intro.raf = requestAnimationFrame(frame);
+}
+function startDevTag() {
+  if (matchMedia("(pointer: coarse)").matches) return () => {};
+  const tag = $("devTag");
+  let mx = innerWidth * .5, my = innerHeight * .5, dx = mx, dy = my, raf = 0, active = true;
+  const onMove = e => { mx = e.clientX + 16; my = e.clientY + 18; if (active && !tag.classList.contains("on")) tag.classList.add("on"); };
+  window.addEventListener("mousemove", onMove, { passive: true });
+  (function tick() {
+    if (!active) return;
+    dx += (mx - dx) * .16; dy += (my - dy) * .16;
+    tag.style.transform = `translate3d(${dx}px,${dy}px,0)`;
+    raf = requestAnimationFrame(tick);
+  })();
+  return () => {
+    active = false;
+    window.removeEventListener("mousemove", onMove);
+    cancelAnimationFrame(raf);
+    tag.classList.remove("on");
+    tag.classList.add("exit");
+    tag.style.transform = `translate3d(${dx}px,${dy - 14}px,0)`;
+    setTimeout(() => tag.classList.remove("exit"), 460);
+  };
+}
+function endIntro() {
+  if (intro && intro.stopDev) intro.stopDev();
+  if (!intro) return; const I = intro; intro = null;
+  I.timers.forEach(clearTimeout); cancelAnimationFrame(I.raf); I.agents.forEach(a => clearInterval(a.iv));
+  sela(".pre").forEach(e => e.classList.remove("pre")); document.documentElement.classList.remove("intro");
+  $("done").classList.remove("on"); document.body.classList.add("ending");
+  setTimeout(() => { if (!intro) { document.body.classList.remove("building", "ending"); $("agents").innerHTML = ""; $("crew").innerHTML = ""; } }, 750);
+}
+function startIntro() {
+  if (intro) endIntro();
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { document.documentElement.classList.remove("intro"); return; }
+  document.body.classList.remove("ending"); $("agents").innerHTML = "";
+  intro = { timers: [], agents: [], revealed: [], wires: new Map(), raf: 0, last: performance.now(), stopDev: startDevTag() };
+  allParts().forEach(e => e.classList.add("pre")); document.documentElement.classList.remove("intro"); document.body.classList.add("building");
+  $("crew").innerHTML = '<div class="dots">' + AGENTS.map(d => `<div class="dot" style="--c:${d.c};--fg:${d.fg}" title="${d.n}"><span>${d.g}</span></div>`).join("") + '</div><div id="stageCap">Simulated demo · starting…</div>';
+  const dots = sela("#crew .dot");
+  AGENTS.forEach((d, i) => {
+    const el = document.createElement("div"); el.className = "ag"; el.style.setProperty("--c", d.c); el.style.setProperty("--fg", d.fg);
+    el.innerHTML = `<svg viewBox="0 0 20 20"><path d="M2 1l15 8-6.5 1.8L8 17z" fill="${d.c}" stroke="${d.c === "#FFFFFF" ? "#17232A" : "#fff"}" stroke-width="1.4" stroke-linejoin="round"/></svg><div class="lb"><span class="av">${d.g}</span><b>${d.n}</b><span class="act"><u></u><i></i></span></div>`;
+    $("agents").appendChild(el);
+    const a = { d, el, dot: dots[i], x: rand(0, innerWidth), y: i % 2 ? -40 : innerHeight + 40, sp: rand(2.2, 3.6), fr: rand(1.2, 2.6), ph: rand(0, 6.28), state: "move", wait: 0, until: 0, locked: false };
+    intro.agents.push(a); pickTarget(a); a.wait = performance.now() + 400 + i * 120;
+    setTimeout(() => el.classList.add("on"), i * 120);
+  });
+  STAGE_MS && Array.from({ length: 10 }, (_, i) => later(() => runStage(i), 700 + i * STAGE_MS));
+  intro.raf = requestAnimationFrame(frame);
+}
+$("skip").onclick = () => { sela(".part-hide").forEach(e => e.classList.remove("part-hide")); endIntro(); }; $("replayBtn").onclick = startIntro;
+
+runDemo(); loadTests(); loadBench();
+// Start screen: plain black (dark theme) or white (light theme). A click is needed so the browser allows sound.
+(() => {
+  const g = document.createElement("div"); g.id = "gate"; g.innerHTML = "<span>Click to build website with agents<b class=\"gd\">.</b><b class=\"gd\">.</b><b class=\"gd\">.</b></span>";
+  document.body.appendChild(g);
+  let started = false;
+  const go = () => {
+    if (started) return; started = true;
+    startIntro(); g.classList.add("out"); setTimeout(() => g.remove(), 900);
+    window.removeEventListener("keydown", go, true);
+  };
+  g.addEventListener("click", go);
+  window.addEventListener("keydown", go, true);
+})();
+</script>
+</body>
+</html>
