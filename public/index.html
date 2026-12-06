@@ -189,6 +189,27 @@
   .ag .act { display:none; align-items:center; gap:4px; font-weight:500; opacity:.92; max-width:150px; overflow:hidden; }
   .ag .act.has { display:inline-flex; } .ag .act u { width:5px; height:5px; border-radius:50%; background:var(--fg); animation:ping .9s infinite; flex:none; text-decoration:none; }
   .ag .act i { font-style:normal; overflow:hidden; text-overflow:ellipsis; } .ag .act i.typing::after { content:"▍"; animation:blink .5s steps(2) infinite; }
+  /* whole-page build progress */
+  #pbar { position:fixed; left:0; right:0; top:0; height:4px; z-index:70; pointer-events:none; background:rgba(18,151,156,.18); opacity:0; visibility:hidden; transition:opacity .5s, visibility 0s .5s; }
+  #pbar i { display:block; height:100%; width:100%; transform:scaleX(var(--p,0)); transform-origin:left center; background:linear-gradient(90deg,var(--teal),#8B5CF6,#EC4899); box-shadow:0 0 10px rgba(18,151,156,.6); transition:transform .25s linear; }
+  body.building #pbar { opacity:1; visibility:visible; transition:opacity .3s; }
+  body.building.ending #pbar { opacity:0; }
+  /* horizontal build-progress bar inside each agent label */
+  .ag .pg { position:relative; display:none; width:56px; height:5px; border-radius:99px; overflow:hidden; flex:none; margin-left:2px; }
+  .ag .pg::before { content:""; position:absolute; inset:0; background:var(--fg); opacity:.25; }
+  .ag .pg i { position:absolute; inset:0; background:var(--fg); border-radius:inherit; transform:scaleX(var(--p,0)); transform-origin:left center; transition:transform .3s cubic-bezier(.2,.8,.2,1); }
+  .ag .pc { display:none; flex:none; font-size:10px; font-weight:800; font-variant-numeric:tabular-nums; min-width:2.4em; text-align:right; opacity:.9; }
+  .ag.prog .pg { display:block; } .ag.prog .pc { display:inline; }
+  .ag.prog.fin .pg i { animation:pgDone .5s ease; }
+  @keyframes pgDone { 50% { filter:brightness(1.5); } }
+  /* circular queue "opens" when the agent clicks it */
+  .ring .rs, .ring .rc, .ring .rt { transform-box:fill-box; transform-origin:center; }
+  .ring.open .rc { animation:ringDraw .95s cubic-bezier(.2,.8,.2,1) both; }
+  .ring.open .rs { animation:ringSlot .55s cubic-bezier(.3,1.5,.5,1) both; animation-delay:calc(.35s + var(--i,0) * 75ms); }
+  .ring.open .rt { animation:ringFade .5s ease both; animation-delay:calc(.55s + var(--i,0) * 75ms); }
+  @keyframes ringDraw { from { opacity:0; transform:rotate(-140deg) scale(.15); } to { opacity:1; transform:none; } }
+  @keyframes ringSlot { from { opacity:0; transform:translate(var(--dx,0), var(--dy,0)) scale(.2); } to { opacity:1; transform:none; } }
+  @keyframes ringFade { from { opacity:0; transform:scale(.7); } to { opacity:1; transform:none; } }
   .rp { position:absolute; width:12px; height:12px; margin:-6px; border-radius:50%; border:2px solid var(--c); animation:rp .65s ease-out forwards; }
   .wire { position:absolute; border:2px dashed var(--teal); border-radius:.9rem; opacity:0; animation:wireIn .5s ease forwards; }
   .wire.out { animation:wireOut .5s ease forwards; }
@@ -198,6 +219,11 @@
   #crew .dot { width:1.45rem; height:1.45rem; border-radius:50%; background:var(--c); color:var(--fg); display:grid; place-items:center; font-size:.62rem; font-weight:800; position:relative; border:1px solid rgba(0,0,0,.2); }
   #crew .dot.act::after { content:""; position:absolute; inset:-3px; border-radius:50%; border:2px solid var(--c); animation:ping 1s infinite; }
   #crew .dot.done { box-shadow:0 0 0 2px var(--good); }
+  #pctCard { position:fixed; top:.5rem; left:0; z-index:55; display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:4.2rem; padding:.35rem .8rem .3rem; background:var(--card); border:1px solid var(--line); border-radius:1rem; box-shadow:0 4px 14px rgba(0,0,0,.14); opacity:0; visibility:hidden; transition:opacity .6s, visibility 0s .6s; }
+  body.building #pctCard { opacity:1; visibility:visible; transition:opacity .4s; }
+  body.building.ending #pctCard { opacity:0; }
+  #pctCard b { font-size:1.25rem; line-height:1.1; font-weight:800; color:var(--teal); font-variant-numeric:tabular-nums; }
+  #pctCard small { font-size:.62rem; color:var(--muted); margin-top:.15rem; letter-spacing:.04em; text-transform:uppercase; }
   #stageCap { font-size:.66rem; color:var(--muted); margin-top:.2rem; white-space:nowrap; }
   #done { position:fixed; left:50%; top:50%; z-index:60; transform:translate(-50%,-50%) scale(.9); opacity:0; pointer-events:none; text-align:center; background:var(--card); border:1px solid var(--line);
           border-radius:1.2rem; padding:1.5rem 2.6rem; box-shadow:0 18px 50px rgba(0,0,0,.3); transition:opacity .6s, transform .6s cubic-bezier(.2,.8,.2,1); }
@@ -207,10 +233,11 @@
   #skip { position:fixed; bottom:.7rem; left:50%; transform:translateX(-50%); z-index:60; pointer-events:auto; height:1.9rem; font-size:.8rem; background:var(--card); color:var(--ink); border:1px solid var(--line); box-shadow:0 2px 8px rgba(0,0,0,.15); }
   #skip:hover { background:var(--empty); }
   #devTag { position:fixed; left:0; top:0; z-index:65; pointer-events:none; display:inline-flex; align-items:center; gap:.4rem;
-            padding:.25rem .6rem; border-radius:.5rem; background:rgba(13,18,22,.9); border:1px solid rgba(18,151,156,.65);
-            box-shadow:0 4px 14px rgba(0,0,0,.35), 0 0 10px rgba(18,151,156,.25); color:#F2F2F2;
+            padding:.25rem .6rem; border-radius:.5rem; background:#FFFFFF; border:1px solid rgba(18,151,156,.65);
+            box-shadow:0 4px 14px rgba(0,0,0,.18), 0 0 10px rgba(18,151,156,.25); color:#0D1216;
             font:700 .7rem/1.2 "Inter",system-ui,sans-serif; letter-spacing:.05em; opacity:0; transition:opacity .35s ease; will-change:transform,opacity; }
   #devTag.on { opacity:1; }
+  :root[data-theme="dark"] #devTag { background:#000000; color:#FFFFFF; border-color:rgba(18,151,156,.8); box-shadow:0 4px 14px rgba(0,0,0,.6), 0 0 10px rgba(18,151,156,.3); }
   #devTag.exit { opacity:0; transition:opacity .45s ease, transform .45s ease; }
   #devTag i { width:6px; height:6px; border-radius:50%; background:#22C55E; box-shadow:0 0 6px #22C55E; flex:none; }
   @keyframes rp { to { transform:scale(4.5); opacity:0; } }
@@ -280,6 +307,8 @@
     <div class="speed" id="speed">Measuring…</div></div>
 </div>
 
+<div id="pctCard" aria-hidden="true"><b id="pctBox">0%</b><small>Loaded</small></div>
+<div id="pbar" aria-hidden="true"><i></i></div>
 <div id="agents" aria-hidden="true"></div>
 <div id="crew" aria-hidden="true"></div>
 <div id="done" aria-live="polite"><h2>10 AGENTS COMPLETED</h2><p>ALL PAGES SUCCESSFULLY BUILT</p><small>WEBSITE CONSTRUCTION COMPLETE</small></div>
@@ -331,23 +360,23 @@ function ring(q) {
   const cap = capacity, cx = 120, cy = 104, R = 66, s = cap > 9 ? 21 : 25, step = 2 * Math.PI / cap;
   const pos = (i, rad = R) => { const a = -Math.PI / 2 + i * step; return [cx + rad * Math.cos(a), cy + rad * Math.sin(a)]; };
   const f = q.size ? q.front : -1, r = q.size ? (q.front + q.size - 1) % cap : -1, wrapped = q.size > 0 && r < f;
-  let svg = `<svg class="ring" viewBox="0 0 240 212"><circle cx="${cx}" cy="${cy}" r="${R}" fill="none" style="stroke:var(--line)" stroke-width="1.5" stroke-dasharray="3 4"/>`;
-  if (q.size === cap) svg += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#F5B52E" stroke-opacity=".5" stroke-width="6"/>`;
+  let svg = `<svg class="ring" viewBox="0 0 240 212"><circle class="rc" cx="${cx}" cy="${cy}" r="${R}" fill="none" style="stroke:var(--line)" stroke-width="1.5" stroke-dasharray="3 4"/>`;
+  if (q.size === cap) svg += `<circle class="rc" cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#F5B52E" stroke-opacity=".5" stroke-width="6"/>`;
   else if (q.size >= 2) { const [x1, y1] = pos(f), [x2, y2] = pos(r), sweep = (q.size - 1) * step;
-    svg += `<path d="M${x1} ${y1} A${R} ${R} 0 ${sweep > Math.PI ? 1 : 0} 1 ${x2} ${y2}" fill="none" stroke="#F5B52E" stroke-opacity=".55" stroke-width="6" stroke-linecap="round"/>`; }
+    svg += `<path class="rc" d="M${x1} ${y1} A${R} ${R} 0 ${sweep > Math.PI ? 1 : 0} 1 ${x2} ${y2}" fill="none" stroke="#F5B52E" stroke-opacity=".55" stroke-width="6" stroke-linecap="round"/>`; }
   q.view.forEach((v, i) => {
     const [x, y] = pos(i), [ix, iy] = pos(i, R - s / 2 - 9);
     const fill = v === null ? "var(--empty)" : i === f ? "#F5B52E" : i === r ? "var(--grey)" : "var(--amberL)";
     const stroke = v === null ? "var(--line)" : i === f ? "#C9921A" : i === r ? "#8F9CA4" : "var(--occBorder)";
-    svg += `<g ${v !== null && changed("circular", i, v) ? 'style="transform-origin:' + x + 'px ' + y + 'px;animation:pop .4s cubic-bezier(.3,1.6,.5,1)"' : ""}><rect x="${x - s / 2}" y="${y - s / 2}" width="${s}" height="${s}" rx="6" style="fill:${fill};stroke:${stroke}"/>` +
+    svg += `<g class="rs" style="--i:${i};--dx:${(cx - x).toFixed(1)}px;--dy:${(cy - y).toFixed(1)}px;${v !== null && changed("circular", i, v) ? "animation:pop .4s cubic-bezier(.3,1.6,.5,1)" : ""}"><rect x="${x - s / 2}" y="${y - s / 2}" width="${s}" height="${s}" rx="6" style="fill:${fill};stroke:${stroke}"/>` +
            `<text x="${x}" y="${y + 3}" text-anchor="middle" font-size="8.5" font-weight="700" style="fill:${i === f ? '#17232A' : 'var(--ink)'}">${v === null ? "" : esc(String(v).slice(0, 3))}</text></g>` +
-           `<text x="${ix}" y="${iy + 2.5}" text-anchor="middle" font-size="7" style="fill:var(--muted)">${i}</text>`;
+           `<text class="rt" x="${ix}" y="${iy + 2.5}" text-anchor="middle" font-size="7" style="--i:${i};fill:var(--muted)">${i}</text>`;
   });
   if (f >= 0) { const [fx, fy] = pos(f, R + s / 2 + 9), lbl = f === r ? "FRONT=REAR" : "FRONT";
-    svg += `<text x="${fx}" y="${fy + 3}" text-anchor="middle" font-size="8.5" font-weight="800" style="fill:var(--dteal)">${lbl}</text>`;
-    if (r !== f) { const [rx, ry] = pos(r, R + s / 2 + 9); svg += `<text x="${rx}" y="${ry + 3}" text-anchor="middle" font-size="8.5" font-weight="800" fill="#D64545">REAR</text>`; } }
-  svg += `<text x="${cx}" y="${cy - 2}" text-anchor="middle" font-size="22" font-weight="800" style="fill:var(--ink)">${q.size}/${cap}</text>` +
-         `<text x="${cx}" y="${cy + 13}" text-anchor="middle" font-size="8.5" style="fill:${wrapped ? "var(--warn)" : "var(--muted)"}" font-weight="${wrapped ? 800 : 500}">${wrapped ? "↻ wrapped around" : "↻ clockwise"}</text></svg>`;
+    svg += `<text class="rt" x="${fx}" y="${fy + 3}" text-anchor="middle" font-size="8.5" font-weight="800" style="--i:${cap};fill:var(--dteal)">${lbl}</text>`;
+    if (r !== f) { const [rx, ry] = pos(r, R + s / 2 + 9); svg += `<text class="rt" x="${rx}" y="${ry + 3}" text-anchor="middle" font-size="8.5" font-weight="800" fill="#D64545" style="--i:${cap}">REAR</text>`; } }
+  svg += `<text class="rt" x="${cx}" y="${cy - 2}" text-anchor="middle" font-size="22" font-weight="800" style="--i:${cap};fill:var(--ink)">${q.size}/${cap}</text>` +
+         `<text class="rt" x="${cx}" y="${cy + 13}" text-anchor="middle" font-size="8.5" style="--i:${cap};fill:${wrapped ? "var(--warn)" : "var(--muted)"}" font-weight="${wrapped ? 800 : 500}">${wrapped ? "↻ wrapped around" : "↻ clockwise"}</text></svg>`;
   return { svg, wrapped };
 }
 function renderCircular(q) {
@@ -558,6 +587,50 @@ function ripple(a) { sfx.click(); const r = document.createElement("div"); r.cla
 function press(a) { a.el.classList.add("press"); setTimeout(() => a.el.classList.remove("press"), 170); }
 function highlight(el, c) { const o = el.style.outline, oo = el.style.outlineOffset; el.style.outline = "2px solid " + c; el.style.outlineOffset = "2px"; setTimeout(() => { el.style.outline = o; el.style.outlineOffset = oo; }, 650); }
 
+/* ---- per-agent progress bar (aggregates overlapping jobs) ---- */
+function progSet(a) {
+  const p = a.pT ? Math.min(1, a.pD / a.pT) : 0;
+  a.el.classList.add("prog"); a.el.classList.remove("fin");
+  a.el.querySelector(".pg").style.setProperty("--p", p);
+  a.el.querySelector(".pc").textContent = Math.round(p * 100) + "%";
+}
+function progAdd(a, n) { a.pJobs = (a.pJobs || 0) + 1; a.pT = (a.pT || 0) + n; a.pD = a.pD || 0; clearTimeout(a.pHide); progSet(a); }
+function progDone(a, n = 1) { a.pD = Math.min(a.pT, (a.pD || 0) + n); progSet(a); }
+function progFinish(a) {
+  if (--a.pJobs > 0) return;
+  a.pD = a.pT; progSet(a); a.el.classList.add("fin");
+  a.pHide = setTimeout(() => { a.el.classList.remove("prog", "fin"); a.pT = a.pD = 0; }, 1100);
+}
+/* ---- circular queue opens (slots fly out of the centre) when the agent clicks it ---- */
+function openRing(svg) {
+  svg.classList.remove("open"); void svg.getBoundingClientRect();
+  svg.classList.add("open");
+  svg.querySelectorAll(".rs").forEach(g => g.style.animation = "");
+  sfx.pop();
+}
+
+/* ---- whole-page progress: finished stages + time spent in the current one ---- */
+function placePct() {
+  const c = $("crew"), card = $("pctCard"), r = c.getBoundingClientRect();
+  if (!r.width) return;
+  card.style.left = (r.right + 8) + "px"; card.style.height = r.height + "px";
+}
+function setPage(p) {
+  p = Math.max(0, Math.min(1, p));
+  if (p < (intro.pp || 0)) p = intro.pp;            // never go backwards
+  intro.pp = p;
+  $("pbar").firstElementChild.style.setProperty("--p", p);
+  const pb = document.getElementById("pctBox"); if (pb) pb.textContent = Math.round(p * 100) + "%";
+  placePct();
+}
+function pageTick(t) {
+  if (intro.finishing) return;
+  const stage = intro.stage == null ? -1 : intro.stage;
+  const frac = stage < 0 ? 0 : Math.min(.97, (t - intro.st) / STAGE_MS);
+  const last = stage === 9;                          // final stage waits for all builders
+  setPage(Math.min(.99, (stage + (last ? Math.min(frac, .6) : frac)) / 10));
+}
+
 function pickTarget(a) {
   const vis = intro.revealed, pref = sel(a.d.pref);
   let bestX = innerWidth * .5, bestY = innerHeight * .5, bestEl = null, bestScore = -1;
@@ -710,11 +783,15 @@ function discoverChildren(box) {
 }
 function buildBox(agentIdx, box, label, onDone) {
   intro.pending = (intro.pending || 0) + 1;
-  const kids = discoverChildren(box);
+  const kids = discoverChildren(box), ag = intro.agents[agentIdx];
   kids.forEach(k => k.classList.add("part-hide"));
+  progAdd(ag, kids.length + 3);
   dragAndPlace(agentIdx, box, label, 0, () => {
+    progDone(ag, 3);
     placeSeq(agentIdx, kids, "Building " + label.toLowerCase(), 150, el => {
-      if (el.tagName === "B" && el.closest(".stat")) countUp(el, 450);
+      progDone(ag, 1);
+      if (el.matches && el.matches("svg.ring")) openRing(el);
+      else if (el.tagName === "B" && el.closest(".stat")) countUp(el, 450);
       else if (el.classList.contains("bar")) {
         const d = el.querySelector("div"), em = el.querySelector("em");
         if (d) { const h = d.style.height; d.style.height = "0%"; requestAnimationFrame(() => requestAnimationFrame(() => d.style.height = h)); }
@@ -724,6 +801,7 @@ function buildBox(agentIdx, box, label, onDone) {
     }, () => {
       box.classList.add("flash");
       setTimeout(() => box.classList.remove("flash"), 650);
+      progFinish(ag);
       intro.pending--;
       onDone && onDone();
     });
@@ -762,18 +840,22 @@ function placeSeq(agentIdx, els, label, stepMs, onEach, done) {
       a.locked = false; a.state = "act"; a.until = 0;
       done && done(); return;
     }
-    const el = els[k++], r = el.getBoundingClientRect();
-    moveTo(a, r.left + Math.min(18, r.width * .3), r.top + r.height * .5, stepMs, () => {
+    let el = els[k++];
+    if (!el.isConnected && el.matches && el.matches("svg.ring")) el = sel("#vCircular svg.ring") || el;
+    const r = el.getBoundingClientRect(), isRing = el.matches && el.matches("svg.ring");
+    const tx = isRing ? r.left + r.width / 2 : r.left + Math.min(18, r.width * .3);
+    moveTo(a, tx, r.top + r.height * .5, isRing ? 750 : stepMs, () => {
       el.classList.remove("part-hide");
       a.el.classList.add("press"); ripple(a);
       setTimeout(() => a.el.classList.remove("press"), 140);
       onEach && onEach(el);
-      later(next, 90);
+      later(next, isRing ? 1500 : 90);
     });
   })();
 }
 function runStage(i) {
   const caps = ["Empty canvas & main layout", "Header & project title", "Four statistic cards", "Buffer & ticket controls", "Shifting array queue", "Circular array queue", "Linked queue", "Test cases table", "Performance charts", "Final alignment & completion"];
+  intro.stage = i; intro.st = performance.now();
   $("stageCap").textContent = `Agents are working · Stage ${i + 1}/10 · ${caps[i]}`;
   const bc = sela(".bottom > .card"), qs = sela(".q");
   if (i === 0) makeWires();
@@ -800,6 +882,7 @@ function runStage(i) {
   }
 }
 function finale() {
+  intro.finishing = true; setPage(1);
   const dots = sela("#crew .dot");
   intro.agents.forEach((a, i) => { const r = dots[i].getBoundingClientRect(); a.locked = true; a.state = "move"; a.el.classList.add("done"); moveTo(a, r.left + r.width / 2, r.top + r.height / 2, 1100); });
   later(() => dots.forEach((d, i) => later(() => { d.classList.remove("act"); d.classList.add("done"); d.firstChild.textContent = "✓"; sfx.pop(); ripple(intro.agents[i]); }, i * 110)), 2000);
@@ -810,6 +893,7 @@ function finale() {
 function frame(t) {
   if (!intro) return;
   const dt = Math.min(.05, (t - intro.last) / 1000); intro.last = t;
+  pageTick(t);
   for (const a of intro.agents) {
     if (a.locked) continue;
     const dx = a.tx - a.x, dy = a.ty - a.y, dist = Math.hypot(dx, dy), k = 1 - Math.exp(-dt * a.sp);
@@ -855,12 +939,13 @@ function startIntro() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) { document.documentElement.classList.remove("intro"); return; }
   document.body.classList.remove("ending"); $("agents").innerHTML = "";
   intro = { timers: [], agents: [], revealed: [], wires: new Map(), raf: 0, last: performance.now(), stopDev: startDevTag() };
+  $("pbar").firstElementChild.style.setProperty("--p", 0);
   allParts().forEach(e => e.classList.add("pre")); document.documentElement.classList.remove("intro"); document.body.classList.add("building");
   $("crew").innerHTML = '<div class="dots">' + AGENTS.map(d => `<div class="dot" style="--c:${d.c};--fg:${d.fg}" title="${d.n}"><span>${d.g}</span></div>`).join("") + '</div><div id="stageCap">Agents are working · starting…</div>';
   const dots = sela("#crew .dot");
   AGENTS.forEach((d, i) => {
     const el = document.createElement("div"); el.className = "ag"; el.style.setProperty("--c", d.c); el.style.setProperty("--fg", d.fg);
-    el.innerHTML = `<svg viewBox="0 0 20 20"><path d="M2 1l15 8-6.5 1.8L8 17z" fill="${d.c}" stroke="${d.c === "#FFFFFF" ? "#17232A" : "#fff"}" stroke-width="1.4" stroke-linejoin="round"/></svg><div class="lb"><span class="av">${d.g}</span><b>${d.n}</b><span class="act"><u></u><i></i></span></div>`;
+    el.innerHTML = `<svg viewBox="0 0 20 20"><path d="M2 1l15 8-6.5 1.8L8 17z" fill="${d.c}" stroke="${d.c === "#FFFFFF" ? "#17232A" : "#fff"}" stroke-width="1.4" stroke-linejoin="round"/></svg><div class="lb"><span class="av">${d.g}</span><b>${d.n}</b><span class="act"><u></u><i></i></span><span class="pg"><i></i></span><span class="pc">0%</span></div>`;
     $("agents").appendChild(el);
     const a = { d, el, dot: dots[i], x: rand(0, innerWidth), y: i % 2 ? -40 : innerHeight + 40, sp: rand(2.2, 3.6), fr: rand(1.2, 2.6), ph: rand(0, 6.28), state: "move", wait: 0, until: 0, locked: false };
     intro.agents.push(a); pickTarget(a); a.wait = performance.now() + 400 + i * 120;
