@@ -190,10 +190,6 @@
   .ag .act.has { display:inline-flex; } .ag .act u { width:5px; height:5px; border-radius:50%; background:var(--fg); animation:ping .9s infinite; flex:none; text-decoration:none; }
   .ag .act i { font-style:normal; overflow:hidden; text-overflow:ellipsis; } .ag .act i.typing::after { content:"▍"; animation:blink .5s steps(2) infinite; }
   /* whole-page build progress */
-  #pbar { position:fixed; left:0; right:0; top:0; height:4px; z-index:70; pointer-events:none; background:rgba(18,151,156,.18); opacity:0; visibility:hidden; transition:opacity .5s, visibility 0s .5s; }
-  #pbar i { display:block; height:100%; width:100%; transform:scaleX(var(--p,0)); transform-origin:left center; background:linear-gradient(90deg,var(--teal),#8B5CF6,#EC4899); box-shadow:0 0 10px rgba(18,151,156,.6); transition:transform .25s linear; }
-  body.building #pbar { opacity:1; visibility:visible; transition:opacity .3s; }
-  body.building.ending #pbar { opacity:0; }
   /* horizontal build-progress bar inside each agent label */
   .ag .pg { position:relative; display:none; width:56px; height:5px; border-radius:99px; overflow:hidden; flex:none; margin-left:2px; }
   .ag .pg::before { content:""; position:absolute; inset:0; background:var(--fg); opacity:.25; }
@@ -308,7 +304,6 @@
 </div>
 
 <div id="pctCard" aria-hidden="true"><b id="pctBox">0%</b><small>Loaded</small></div>
-<div id="pbar" aria-hidden="true"><i></i></div>
 <div id="agents" aria-hidden="true"></div>
 <div id="crew" aria-hidden="true"></div>
 <div id="done" aria-live="polite"><h2>10 AGENTS COMPLETED</h2><p>ALL PAGES SUCCESSFULLY BUILT</p><small>WEBSITE CONSTRUCTION COMPLETE</small></div>
@@ -619,7 +614,6 @@ function setPage(p) {
   p = Math.max(0, Math.min(1, p));
   if (p < (intro.pp || 0)) p = intro.pp;            // never go backwards
   intro.pp = p;
-  $("pbar").firstElementChild.style.setProperty("--p", p);
   const pb = document.getElementById("pctBox"); if (pb) pb.textContent = Math.round(p * 100) + "%";
   placePct();
 }
@@ -939,7 +933,6 @@ function startIntro() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) { document.documentElement.classList.remove("intro"); return; }
   document.body.classList.remove("ending"); $("agents").innerHTML = "";
   intro = { timers: [], agents: [], revealed: [], wires: new Map(), raf: 0, last: performance.now(), stopDev: startDevTag() };
-  $("pbar").firstElementChild.style.setProperty("--p", 0);
   allParts().forEach(e => e.classList.add("pre")); document.documentElement.classList.remove("intro"); document.body.classList.add("building");
   $("crew").innerHTML = '<div class="dots">' + AGENTS.map(d => `<div class="dot" style="--c:${d.c};--fg:${d.fg}" title="${d.n}"><span>${d.g}</span></div>`).join("") + '</div><div id="stageCap">Agents are working · starting…</div>';
   const dots = sela("#crew .dot");
