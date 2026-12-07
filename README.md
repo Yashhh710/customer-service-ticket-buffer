@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🎫 Customer Service Ticket Buffer
+# Customer Service Ticket Buffer
 
 **An interactive Data Structures & Algorithms project that compares three queue implementations — Shifting Array, Circular Array and Linked Queue — through live visualizations, automated test cases and real-time benchmarking.**
 
@@ -11,7 +11,44 @@
 ![Tests](https://img.shields.io/badge/test%20cases-12%20%C3%97%203%20passing-success)
 ![Case Study](https://img.shields.io/badge/Case%20Study-12-087F83)
 
-<img src="https://github.com/user-attachments/assets/247e5ba6-b01a-4e87-a26c-7d5cbba34936" alt="Dashboard overview" width="100%">
+
+## 🚀 About the Project
+
+<img align="right" width="48%" src="https://github.com/user-attachments/assets/9457a146-6540-4407-a41a-bc082635f620" alt="Customer Service Ticket Buffer Dashboard">
+
+### Real-Time Customer Service Queue Management System
+
+**Manage customer requests. Organize multiple queues. Analyze processing performance.**
+
+Customer Service Ticket Buffer is a real-time queue management system designed to organize, process, and manage customer service requests efficiently.
+
+The project focuses on handling multiple customer queues through structured buffering and queue management. It provides a centralized dashboard to monitor ticket activity, track queue statistics, control processing operations, and analyze system performance.
+
+By combining interactive queue controls, real-time statistics, processing history, and performance analytics, the system provides a comprehensive environment for understanding and managing customer service queues.
+
+<br clear="right"/>
+
+---
+
+## ⚡ Smart Queue Management & Performance Analysis
+
+### Built for Efficient Ticket Processing
+
+**Organize multiple queues. Track operations. Understand performance.**
+
+The system focuses on efficient ticket processing through multiple queue structures and interactive management controls.
+
+Key capabilities include:
+<br/>
+**Multiple Queues:** Manage customer tickets across three queues.<br/>
+**Live Statistics:** Monitor queue activity and processing information.<br/>
+**Queue Controls:** Interact with and manage queue operations.<br/>
+**Performance Testing:** Execute tests and compare queue performance.<br/>
+**History Tracking:** Review previous ticket processing activity.<br/>
+**Complexity Analysis:** Understand the performance of queue operations.<br/>
+**Benchmark Visualization:** Compare results through interactive charts and recommendations.<br/>
+
+The dashboard brings these capabilities together in one interface, providing a clear overview of queue operations and system performance.
 
 </div>
 
@@ -19,25 +56,17 @@
 
 ## 📑 Table of Contents
 
-- [Overview](#-overview)
-- [Problem Statement](#-problem-statement)
-- [Features](#-features)
-- [Screenshots](#-screenshots)
-- [Queue Implementations](#-queue-implementations)
-- [Benchmark Results](#-benchmark-results)
-- [Architecture](#-architecture)
-- [Project Structure](#-project-structure)
-- [Getting Started](#-getting-started)
-- [Usage Guide](#-usage-guide)
-- [API Reference](#-api-reference)
-- [Testing](#-testing)
-- [Deployment](#-deployment-vercel)
-- [Design Assumptions](#-design-assumptions)
-- [Tech Stack](#-tech-stack)
-- [Roadmap](#-roadmap)
-- [Contributing](#-contributing)
-- [Credits](#-credits)
-- [License](#-license)
+<div align="center">
+
+| | | | |
+|:---:|:---:|:---:|:---:|
+| [Overview](#-overview) | [Problem Statement](#-problem-statement) | [Features](#-features) | [Screenshots](#-screenshots) |
+| [Queue Implementations](#-queue-implementations) | [Benchmark Results](#-benchmark-results) | [Architecture](#-architecture) | [Project Structure](#-project-structure) |
+| [Getting Started](#-getting-started) | [Usage Guide](#-usage-guide) | [API Reference](#-api-reference) | [Testing](#-testing) |
+| [Deployment](#-deployment-vercel) | [Design Assumptions](#-design-assumptions) | [Tech Stack](#-tech-stack) | [Roadmap](#-roadmap) |
+| [Contributing](#-contributing) | [Credits](#-credits) | [License](#-license) |  -  |
+
+</div>
 
 ---
 
@@ -84,23 +113,11 @@ The original case study brief is included in the app (click the **ⓘ** button) 
 
 ## 🖼️ Screenshots
 
-### Dashboard
-Three queues, statistics, controls, tests, history, complexity table, benchmark chart and recommendation — all in one view.
-
-<img src="https://github.com/user-attachments/assets/247e5ba6-b01a-4e87-a26c-7d5cbba34936" alt="Dashboard" width="100%">
-
-### Dark mode
-<img src="https://github.com/user-attachments/assets/b22167dd-c50f-4f90-a721-34b1b1731b7e" alt="Dark mode" width="100%">
-
-### Animated "agents build the site" intro
-<img src="docs/screenshots/00-agents-building.png" alt="Agents building intro animation" width="100%">
-
-### 🎬 Animated "Agents Build the Site" Intro
-
-<p align="center">
-  <img src="https://github.com/user-attachments/assets/fce5ae91-9275-4e21-a475-63a180344753" width="49%" alt="Demo 1"/>
-  <img src="https://github.com/user-attachments/assets/d38952c9-ef42-4566-981b-076fa07aa16b" width="49%" alt="Demo 2"/>
-</p>
+| 1. Dashboard | 2. Dark Mode |
+|:---:|:---:|
+| <img src="https://github.com/user-attachments/assets/247e5ba6-b01a-4e87-a26c-7d5cbba34936" width="100%" alt="Dashboard"> | <img src="https://github.com/user-attachments/assets/b22167dd-c50f-4f90-a721-34b1b1731b7e" width="100%" alt="Dark Mode"> |
+| **3. Agents Build the Site – Demo 1** | **4. Agents Build the Site – Demo 2** |
+| <img src="models/other/demo-1.gif" width="100%" alt="Agents Building Demo 1"> | <img src="models/other/demo-2.gif" width="100%" alt="Agents Building Demo 2"> |
 
 ---
 
