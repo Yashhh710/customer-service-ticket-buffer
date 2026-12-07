@@ -478,13 +478,6 @@ Contributions, issues and feature requests are welcome.
 
 ---
 
-## 🙌 Credits
-
-- Click and typing sound effects from royalty-free creators (Dragon Studio, Universfield, SoundReality, Matthew Vakaliuk, NCPrime) — please verify their licenses before redistribution.
-- Developed as **Case Study 12 — Queue Implementations** for a Data Structures & Algorithms course.
-
----
-
 <div align="center">
 
 ⭐ If you found this project useful, consider giving it a star!
