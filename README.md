@@ -87,7 +87,7 @@ The original case study brief is included in the app (click the **ⓘ** button) 
 <details>
 <summary><b>Click to view the Case Study 12 problem statement</b></summary>
 <br>
-<img src="docs/screenshots/06-problem-statement.png" alt="Case Study 12 problem statement" width="100%">
+<img src="https://github.com/Yashhh710/customer-service-ticket-buffer/blob/main/case-study.png?raw=true" alt="Case Study 12 problem statement" width="100%">
 </details>
 
 ---
@@ -113,10 +113,10 @@ The original case study brief is included in the app (click the **ⓘ** button) 
 
 ## 🖼️ Screenshots
 
-| 1. Dashboard | 2. Dark Mode |
+| Dashboard - Light Mode | Dashboard - Dark Mode |
 |:---:|:---:|
 | <img src="https://github.com/user-attachments/assets/247e5ba6-b01a-4e87-a26c-7d5cbba34936" width="100%" alt="Dashboard"> | <img src="https://github.com/user-attachments/assets/b22167dd-c50f-4f90-a721-34b1b1731b7e" width="100%" alt="Dark Mode"> |
-| **3. Agents Build the Site – Demo 1** | **4. Agents Build the Site – Demo 2** |
+| **Agents Build the Site – Demo 1** | **Agents Build the Site – Demo 2** |
 | <img src="models/other/demo-1.gif" width="100%" alt="Agents Building Demo 1"> | <img src="models/other/demo-2.gif" width="100%" alt="Agents Building Demo 2"> |
 
 ---
@@ -125,42 +125,76 @@ The original case study brief is included in the app (click the **ⓘ** button) 
 
 All three queues share the same interface and rules (see [Design Assumptions](#-design-assumptions)).
 
+<table>
+<tr>
+<td width="50%" valign="top">
+
 ### A. Shifting Array Queue
+
 The front is always index `0`. Dequeue removes `items[0]` and shifts **every** remaining element one slot left.
 
 | Operation | Complexity |
-|---|---|
+|:---|:---:|
 | Enqueue | `O(1)` |
 | Dequeue | **`O(n)`** ← bottleneck |
 
+</td>
+<td width="50%" valign="top">
+
 ### B. Circular Array Queue ⭐ *Recommended*
+
 Stores a `front` index and a `size`. The rear position is computed as `(front + size) % capacity`, so indices **wrap around** and nothing is ever shifted.
 
 | Operation | Complexity |
-|---|---|
+|:---|:---:|
 | Enqueue | `O(1)` |
 | Dequeue | `O(1)` |
 
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
 ### C. Linked Queue
+
 A singly linked list with `head` and `tail` pointers. Capacity is still enforced to imitate a fixed buffer.
 
 | Operation | Complexity |
-|---|---|
+|:---|:---:|
 | Enqueue | `O(1)` |
 | Dequeue | `O(1)` |
 
-### Comparison
+</td>
+<td width="50%" valign="top">
+
+### Queue Design
+
+All implementations follow the same FIFO (First In, First Out) principle and fixed-capacity rules.
+
+The implementations allow a direct comparison of different approaches to managing customer tickets.
+
+</td>
+</tr>
+</table>
+
+## 📊 Queue Comparison
+
+<div align="center">
 
 | Property | Shifting Array | Circular Array | Linked Queue |
-|---|:---:|:---:|:---:|
-| Enqueue | O(1) | O(1) | O(1) |
-| Dequeue | **O(n)** | O(1) | O(1) |
+|:---|:---:|:---:|:---:|
+| Enqueue | `O(1)` | `O(1)` | `O(1)` |
+| Dequeue | **`O(n)`** | `O(1)` | `O(1)` |
 | Memory | Fixed | Fixed | Grows with nodes (+ pointer per node) |
 | Cache locality | Good | Good | Poor |
 | Implementation difficulty | Easy | Medium | Medium |
 | **Best for a fixed buffer** | ❌ | ✅ | ⚠️ |
 
-**Why Circular wins:** it has the same O(1) speed as the linked queue, but uses one contiguous fixed-size array with no per-node pointer or allocation overhead — a natural fit for a fixed-capacity ticket buffer.
+</div>
+
+**⭐ Why Circular Wins:**
+
+It has the same O(1) speed as the linked queue, but uses one contiguous fixed-size array with no per-node pointer or allocation overhead — a natural fit for a fixed-capacity ticket buffer.
 
 ---
 
@@ -168,7 +202,9 @@ A singly linked list with `head` and `tail` pointers. Capacity is still enforced
 
 The benchmark fills a queue with `n` tickets, resets the move counter, then dequeues all `n` tickets, recording wall-clock time and the number of element moves.
 
-Sample run (times vary by machine; **move counts are deterministic**):
+**Sample run** (times vary by machine; **move counts are deterministic**):
+
+<div align="center">
 
 | n (tickets) | Shifting (ms) | Circular (ms) | Linked (ms) | Shifting moves | Circular moves | Linked moves |
 |---:|---:|---:|---:|---:|---:|---:|
@@ -177,8 +213,9 @@ Sample run (times vary by machine; **move counts are deterministic**):
 | 2,000 | 107.664 | 0.327 | 0.264 | 2,001,000 | 2,000 | 2,000 |
 | 4,000 | 459.966 | 0.617 | 0.507 | 8,002,000 | 4,000 | 4,000 |
 
-The shifting queue's moves follow `n(n+1)/2 + n`, i.e. **quadratic growth**, while the other two grow **linearly**.
+</div>
 
+The shifting queue's moves follow `n(n+1)/2 + n`, i.e. **quadratic growth**, while the other two grow **linearly**.
 ---
 
 ## 🏗️ Architecture
@@ -346,10 +383,12 @@ Applies a list of operations to all three queues and returns their state.
 
 ## 🧪 Testing
 
-Twelve hand-verified test cases run against **all three** implementations (36 checks total):
+<div align="center">
+
+Twelve hand-verified test cases run against **all three** implementations (**36 checks total**):
 
 | # | Test | Capacity |
-|--:|---|:--:|
+|:---:|:---|:---:|
 | 1 | Basic FIFO order | 3 |
 | 2 | Underflow on empty queue | 2 |
 | 3 | Overflow on full queue | 2 |
@@ -363,6 +402,7 @@ Twelve hand-verified test cases run against **all three** implementations (36 ch
 | 11 | Order kept across two wraps | 2 |
 | 12 | Invalid capacity (0) → `ValueError` | 0 |
 
+</div>
 ```bash
 python tests_and_bench.py
 ```
@@ -401,13 +441,17 @@ Shared by all three implementations:
 
 ## 🛠️ Tech Stack
 
+<div align="center">
+
 | Layer | Technology |
-|---|---|
+|:---:|:---:|
 | Language | Python 3 (standard library only) |
 | Backend | `http.server` (`ThreadingHTTPServer`) / Vercel Python Serverless Functions |
 | Frontend | HTML5, CSS3, vanilla JavaScript (single file) |
 | Hosting | Vercel |
 | Audio | MP3 sound effects with HTTP Range support (Safari compatible) |
+
+</div>
 
 ---
 
@@ -438,12 +482,6 @@ Contributions, issues and feature requests are welcome.
 
 - Click and typing sound effects from royalty-free creators (Dragon Studio, Universfield, SoundReality, Matthew Vakaliuk, NCPrime) — please verify their licenses before redistribution.
 - Developed as **Case Study 12 — Queue Implementations** for a Data Structures & Algorithms course.
-
----
-
-## 📄 License
-
-No license file is currently included. To make the project open source, add a `LICENSE` file (e.g. [MIT](https://choosealicense.com/licenses/mit/)) and update this section.
 
 ---
 
